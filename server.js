@@ -29,6 +29,9 @@ const IBAN_TIENDA = process.env.IBAN_TIENDA || 'ES72 2100 4996 9122 0039 6729';
 
 app.set('trust proxy', 1);
 app.use(cors());
+// Webhook de Stripe: necesita el cuerpo SIN procesar para comprobar la firma,
+// por eso se registra ANTES de express.json().
+app.post('/api/stripe/webhook', express.raw({ type: '*/*', limit: '1mb' }), (req, res) => manejarWebhookStripe(req, res));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -793,6 +796,12 @@ app.post('/api/descuento/validar', async (req, res) => {
 // CORREO PARA TRAKEBALLER
 // ============================================================
 
+function textoEstadoPago(pedido) {
+  if (pedido.pagado) return `✅ PAGADO con tarjeta (Stripe) - ${Number(pedido.importePagado || pedido.total || 0).toFixed(2)}€`;
+  if (pedido.metodoPago === 'tarjeta') return '⏳ Tarjeta - pendiente de pago';
+  return 'PayPal o transferencia (pendiente de recibir el comprobante)';
+}
+
 function formatearPedidoTexto(pedido) {
   const cabecera =
     pedido.tipo === 'amigo-invisible'
@@ -806,6 +815,7 @@ function formatearPedidoTexto(pedido) {
   return `${avisoPanel}${cabecera}
 
 Fecha: ${pedido.fecha}
+Pago: ${textoEstadoPago(pedido)}
 
 CLIENTE
 ------------------------------------------
@@ -829,19 +839,16 @@ function formatearJustificanteCliente(pedido) {
   const total = Number(pedido.total || 0).toFixed(2);
   const nombreCliente = pedido.cliente?.nombre || 'cliente';
 
-  return `¡Hola ${nombreCliente}!
-
-Hemos recibido tu pedido #${pedido.id} en Trakeballer. Este es tu justificante:
-
-Fecha: ${pedido.fecha}
-
-TU PEDIDO
+  const seccionPago = pedido.pagado
+    ? `------------------------------------------
+PAGO RECIBIDO ✅
 ------------------------------------------
-${formatearProductosTexto(pedido)}
-
-${lineasTotalesTexto(pedido)}
-
+Hemos recibido tu pago de ${Number(pedido.importePagado || pedido.total || 0).toFixed(2)}€ con tarjeta.
+No tienes que hacer nada más: te avisaremos con el código de seguimiento
+cuando enviemos tu pedido.
 ------------------------------------------
+`
+    : `------------------------------------------
 CÓMO PAGAR (PAYPAL O TRANSFERENCIA)
 ------------------------------------------
 OPCIÓN 1: PAYPAL
@@ -865,7 +872,21 @@ captura o el número de pedido (#${pedido.id}) a este mismo correo: ${EMAIL_TIEN
 
 El pedido no se tramita hasta que recibamos el pago y el comprobante.
 ------------------------------------------
+`;
 
+  return `¡Hola ${nombreCliente}!
+
+Hemos recibido tu pedido #${pedido.id} en Trakeballer. Este es tu justificante:
+
+Fecha: ${pedido.fecha}
+
+TU PEDIDO
+------------------------------------------
+${formatearProductosTexto(pedido)}
+
+${lineasTotalesTexto(pedido)}
+
+${seccionPago}
 Nos pondremos en contacto contigo para confirmar el pedido. ¡Gracias por tu compra!
 
 Para cualquier duda sobre tu pedido, escríbenos a ${EMAIL_TIENDA}
@@ -967,7 +988,17 @@ function crearHTMLPedido(pedido, esCliente = false) {
       <p style="margin:4px 0;"><strong>Teléfono:</strong> ${escapeHTML(pedido.cliente?.telefono || '')}</p>
       <p style="margin:4px 0;"><strong>Dirección:</strong> ${escapeHTML(pedido.cliente?.direccion || '')}</p>
       ${pedido.notas ? `<p style="margin:4px 0;"><strong>Notas:</strong> ${escapeHTML(pedido.notas)}</p>` : ''}
+      <p style="margin:4px 0;"><strong>Pago:</strong> ${escapeHTML(textoEstadoPago(pedido))}</p>
     </div>
+  `;
+
+  const bloquePagado = `
+    <div style="margin-top:25px;border:2px solid #1a7f37;border-radius:12px;padding:20px;background:#effaf2;">
+      <h3 style="margin-top:0;color:#1a7f37;">✅ Pago recibido</h3>
+      <p style="margin-bottom:0;">Hemos recibido tu pago de <strong>${Number(pedido.importePagado || pedido.total || 0).toFixed(2)}€</strong> con tarjeta. No tienes que hacer nada más: te avisaremos con el código de seguimiento cuando enviemos tu pedido.</p>
+    </div>
+    <p style="margin-top:25px;">¡Gracias por tu compra!</p>
+    <p style="color:#666;font-size:14px;">Para cualquier duda sobre tu pedido, escríbenos a <strong>${EMAIL_TIENDA}</strong><br>- Trakeballer</p>
   `;
 
   const bloquePaypal = `
@@ -1018,7 +1049,7 @@ function crearHTMLPedido(pedido, esCliente = false) {
   ${productosHTML}
   ${bloqueTotalesHTML(pedido)}
   <h2>TOTAL: ${total}€</h2>
-  ${esCliente ? bloquePaypal : ''}
+  ${esCliente ? (pedido.pagado ? bloquePagado : bloquePaypal) : ''}
 </div>
 </body>
 </html>
@@ -1116,7 +1147,7 @@ async function notificarPedido(pedido) {
   await intentar('email-tienda', async () => {
     textoAdmin = formatearPedidoTexto(pedido);
     const htmlAdmin = crearHTMLPedido(pedido, false);
-    const prefijo = pedido.noGuardadoEnPanel ? '⚠️ NO GUARDADO EN EL PANEL - ' : '';
+    const prefijo = (pedido.noGuardadoEnPanel ? '⚠️ NO GUARDADO EN EL PANEL - ' : '') + (pedido.pagado ? '💳 PAGADO - ' : '');
     const asuntoAdmin = esAmigoInvisible
       ? `${prefijo}Nuevo pedido de amigo invisible #${pedido.id} - ${Number(pedido.total || 0).toFixed(2)}€`
       : `${prefijo}Nuevo pedido #${pedido.id} - ${Number(pedido.total || 0).toFixed(2)}€`;
@@ -1145,6 +1176,224 @@ async function notificarPedido(pedido) {
   }));
 
   return resultados;
+}
+
+// ============================================================
+// PRECIOS CALCULADOS EN EL SERVIDOR (no se fía del total que manda la web)
+// Deben coincidir con public/js/app.js (PRECIO_ACTUAL, PRECIO_RETRO, OFERTAS_CANTIDAD, ENVIO)
+// ============================================================
+
+const OFERTAS_CANTIDAD = [
+  { cantidad: 6, normal: 130, retro: 150 },
+  { cantidad: 10, normal: 200, retro: 240 },
+  { cantidad: 15, normal: 330, retro: 400 }
+];
+const ENVIO_COSTE = 5;
+const ENVIO_UNIDADES_GRATIS = 6;
+const MAX_CAMISETAS_PEDIDO = 500;
+
+function precioPorTipoServidor(cantidad, esRetro) {
+  if (!cantidad || cantidad <= 0) return 0;
+  const precioUnidad = esRetro ? PRECIO_RETRO_BASE : PRECIO_ACTUAL_BASE;
+  const costes = new Array(cantidad + 1).fill(0);
+  for (let n = 1; n <= cantidad; n++) {
+    let mejor = costes[n - 1] + precioUnidad;
+    OFERTAS_CANTIDAD.forEach(oferta => {
+      if (n >= oferta.cantidad) {
+        mejor = Math.min(mejor, costes[n - oferta.cantidad] + (esRetro ? oferta.retro : oferta.normal));
+      }
+    });
+    costes[n] = Math.round(mejor * 100) / 100;
+  }
+  return costes[cantidad];
+}
+
+// Devuelve { subtotal (ya con ofertas por cantidad), envio (null en amigo invisible) }
+function calcularImportesServidor(pedido) {
+  const unidades = { actual: 0, retro: 0 };
+  obtenerItems(pedido).forEach(item => {
+    const p = normalizarProducto(item);
+    const n = Math.max(0, Math.floor(p.cantidad));
+    unidades[String(p.tipo).toLowerCase().includes('retro') ? 'retro' : 'actual'] += n;
+  });
+  const total = unidades.actual + unidades.retro;
+  const subtotal = redondear2(precioPorTipoServidor(unidades.actual, false) + precioPorTipoServidor(unidades.retro, true));
+  const envio = pedido.tipo === 'amigo-invisible'
+    ? null
+    : (total > 0 && total < ENVIO_UNIDADES_GRATIS ? ENVIO_COSTE : 0);
+  return { subtotal, envio, unidades: total };
+}
+
+// ============================================================
+// STRIPE (pago con tarjeta, Apple Pay, Google Pay)
+// Variables en Suga: STRIPE_SECRET_KEY (sk_... o rk_...) y STRIPE_WEBHOOK_SECRET (whsec_...)
+// Se usa la API de Stripe directamente con fetch: no hace falta instalar nada.
+// ============================================================
+
+const STRIPE_SECRET_KEY = (process.env.STRIPE_SECRET_KEY || '').trim();
+const STRIPE_WEBHOOK_SECRET = (process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+
+function stripeActivo() {
+  return !!STRIPE_SECRET_KEY;
+}
+
+// Convierte { a: { b: 1 }, c: [ { d: 2 } ] } en a[b]=1&c[0][d]=2 (formato que pide Stripe)
+function codificarFormStripe(datos, prefijo = '', params = new URLSearchParams()) {
+  Object.entries(datos).forEach(([clave, valor]) => {
+    if (valor === undefined || valor === null || valor === '') return;
+    const nombre = prefijo ? `${prefijo}[${clave}]` : clave;
+    if (typeof valor === 'object') codificarFormStripe(valor, nombre, params);
+    else params.append(nombre, String(valor));
+  });
+  return params;
+}
+
+async function llamarStripe(metodo, ruta, datos) {
+  const resp = await fetch('https://api.stripe.com/v1' + ruta, {
+    method: metodo,
+    headers: {
+      Authorization: `Bearer ${STRIPE_SECRET_KEY}`,
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: datos ? codificarFormStripe(datos).toString() : undefined
+  });
+  let json = {};
+  try { json = await resp.json(); } catch (_) { /* sin cuerpo */ }
+  if (!resp.ok) {
+    throw new Error((json.error && json.error.message) || `Stripe respondió ${resp.status}`);
+  }
+  return json;
+}
+
+function descripcionStripe(pedido) {
+  const texto = obtenerItems(pedido).map(item => {
+    const p = normalizarProducto(item);
+    return `${p.nombre}${p.talla ? ' ' + p.talla : ''} x${p.cantidad}`;
+  }).join(', ');
+  return texto.length > 450 ? texto.slice(0, 447) + '...' : texto;
+}
+
+// Crea la página de pago de Stripe para un pedido ya guardado y devuelve la sesión (con .url)
+async function crearSesionPago(pedido) {
+  const totalCentimos = Math.round(Number(pedido.total || 0) * 100);
+  if (totalCentimos < 50) throw new Error('El importe del pedido es demasiado bajo para pagar con tarjeta');
+
+  const base = urlWeb();
+  const email = pedido.cliente && pedido.cliente.email ? String(pedido.cliente.email).trim() : '';
+  const emailValido = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+
+  return llamarStripe('POST', '/checkout/sessions', {
+    mode: 'payment',
+    locale: 'es',
+    client_reference_id: String(pedido.id),
+    customer_email: emailValido ? email : undefined,
+    metadata: { pedidoId: String(pedido.id) },
+    payment_intent_data: {
+      description: `Pedido Trakeballer #${pedido.id}`,
+      metadata: { pedidoId: String(pedido.id) }
+    },
+    line_items: [{
+      quantity: 1,
+      price_data: {
+        currency: 'eur',
+        unit_amount: totalCentimos,
+        product_data: {
+          name: `Pedido Trakeballer #${pedido.id}`,
+          description: descripcionStripe(pedido)
+        }
+      }
+    }],
+    success_url: `${base}/?pago=ok&pedido=${pedido.id}`,
+    cancel_url: `${base}/?pago=cancelado&pedido=${pedido.id}`
+  });
+}
+
+// Comprueba la firma del webhook (cabecera Stripe-Signature: t=...,v1=...)
+function verificarFirmaStripe(cuerpo, cabecera, secreto) {
+  if (!cabecera || !secreto) return false;
+  const partes = String(cabecera).split(',').map(x => x.trim().split('='));
+  const t = (partes.find(([k]) => k === 't') || [])[1];
+  const firmas = partes.filter(([k]) => k === 'v1').map(([, v]) => v || '');
+  if (!t || !firmas.length) return false;
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false; // máx. 5 minutos
+
+  const esperada = crypto.createHmac('sha256', secreto)
+    .update(`${t}.`, 'utf8')
+    .update(cuerpo)
+    .digest('hex');
+
+  return firmas.some(f => f.length === esperada.length &&
+    crypto.timingSafeEqual(Buffer.from(f), Buffer.from(esperada)));
+}
+
+// Marca el pedido como pagado y, solo la primera vez, manda los avisos y cuenta el código
+async function confirmarPagoPedido(id, sesion) {
+  let yaEstabaPagado = false;
+  const pedido = await actualizarPedido(id, p => {
+    if (p.pagado) { yaEstabaPagado = true; return; }
+    p.pagado = true;
+    p.estadoPago = 'pagado';
+    p.pagadoEn = new Date().toLocaleString('es-ES');
+    p.stripeSesion = sesion.id;
+    p.importePagado = redondear2((Number(sesion.amount_total) || 0) / 100);
+  });
+
+  if (!pedido) {
+    console.warn(`[stripe] Pago recibido pero no encuentro el pedido #${id} (sesión ${sesion.id})`);
+    return;
+  }
+  if (yaEstabaPagado) return;
+
+  console.log(`[stripe] Pedido #${id} PAGADO: ${pedido.importePagado}€`);
+  if (Math.abs(pedido.importePagado - Number(pedido.total || 0)) > 0.01) {
+    console.warn(`[stripe] ¡Ojo! Pedido #${id}: pagado ${pedido.importePagado}€ pero el total era ${pedido.total}€`);
+  }
+
+  if (pedido.descuentoCodigo) {
+    await sumarUsoDescuento(pedido.descuentoCodigo.codigo)
+      .catch(error => console.error('[stripe] No se pudo contar el uso del código:', error));
+  }
+
+  notificarPedido(pedido).catch(error => console.error('[stripe] Error en avisos:', error));
+}
+
+async function manejarWebhookStripe(req, res) {
+  if (!STRIPE_WEBHOOK_SECRET) {
+    console.error('[stripe] Falta la variable STRIPE_WEBHOOK_SECRET');
+    return res.status(500).send('Webhook sin configurar');
+  }
+
+  const cuerpo = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
+  if (!verificarFirmaStripe(cuerpo, req.headers['stripe-signature'], STRIPE_WEBHOOK_SECRET)) {
+    console.warn('[stripe] Webhook con firma no válida (¿el whsec_ es el de este webhook?)');
+    return res.status(400).send('Firma no válida');
+  }
+
+  let evento;
+  try {
+    evento = JSON.parse(cuerpo.toString('utf8'));
+  } catch (_) {
+    return res.status(400).send('JSON no válido');
+  }
+
+  try {
+    const sesion = (evento.data && evento.data.object) || {};
+    const pedidoId = Number((sesion.metadata && sesion.metadata.pedidoId) || sesion.client_reference_id);
+
+    if (evento.type === 'checkout.session.completed' || evento.type === 'checkout.session.async_payment_succeeded') {
+      if (pedidoId && sesion.payment_status === 'paid') {
+        await confirmarPagoPedido(pedidoId, sesion);
+      }
+    } else if (evento.type === 'checkout.session.expired' && pedidoId) {
+      await actualizarPedido(pedidoId, p => { if (!p.pagado) p.estadoPago = 'caducado'; });
+    }
+
+    res.json({ received: true });
+  } catch (error) {
+    // Respondemos 500 para que Stripe vuelva a intentarlo más tarde
+    console.error('[stripe] Error procesando el webhook:', error);
+    res.status(500).send('Error');
+  }
 }
 
 app.post('/api/pedido', async (req, res) => {
@@ -1181,6 +1430,31 @@ app.post('/api/pedido', async (req, res) => {
       }
     }
 
+    // Campos que solo puede poner el servidor (nunca se aceptan de la web)
+    ['pagado', 'estadoPago', 'pagadoEn', 'stripeSesion', 'importePagado', 'noGuardadoEnPanel', 'listo']
+      .forEach(campo => { delete pedido[campo]; });
+
+    if (unidadesPedido > MAX_CAMISETAS_PEDIDO) {
+      return res.status(400).json({ ok: false, error: `Para pedidos de más de ${MAX_CAMISETAS_PEDIDO} camisetas escríbenos a ${EMAIL_TIENDA}.` });
+    }
+
+    // Método de pago: 'tarjeta' (Stripe) o 'paypal' (PayPal / transferencia)
+    pedido.metodoPago = pedido.metodoPago === 'tarjeta' ? 'tarjeta' : 'paypal';
+    if (pedido.metodoPago === 'tarjeta') {
+      if (!stripeActivo()) {
+        return res.status(400).json({ ok: false, error: 'El pago con tarjeta no está disponible ahora mismo. Elige PayPal o transferencia.' });
+      }
+      pedido.pagado = false;
+      pedido.estadoPago = 'pendiente';
+    }
+
+    // Importes calculados AQUÍ (no se usa el precio que manda la web)
+    const importes = calcularImportesServidor(pedido);
+    pedido.subtotal = importes.subtotal;
+    if (importes.envio === null) delete pedido.envio;
+    else pedido.envio = importes.envio;
+    pedido.total = redondear2(importes.subtotal + (importes.envio || 0));
+
     // Identificador que genera la web en cada envío: si la web reintenta por un corte de
     // conexión, el pedido NO se duplica (se devuelve el que ya estaba guardado).
     const idCliente = typeof pedido.idCliente === 'string'
@@ -1190,6 +1464,11 @@ app.post('/api/pedido', async (req, res) => {
     if (idCliente) {
       const existente = (await leerPedidos()).find(p => p.idCliente === idCliente);
       if (existente) {
+        // Pedido con tarjeta aún sin pagar: se abre otra vez la página de pago
+        if (existente.metodoPago === 'tarjeta' && !existente.pagado) {
+          const sesion = await crearSesionPago(existente);
+          return res.json({ ok: true, pedidoId: existente.id, repetido: true, resumen: resumenPedido(existente), urlPago: sesion.url });
+        }
         return res.json({ ok: true, pedidoId: existente.id, repetido: true, resumen: resumenPedido(existente) });
       }
       pedido.idCliente = idCliente;
@@ -1245,6 +1524,16 @@ app.post('/api/pedido', async (req, res) => {
     await guardarPedido(pedido);
   } catch (error) {
     console.error('[pedido] NO SE PUDO GUARDAR:', error);
+
+    // Con tarjeta no se puede cobrar un pedido que no está guardado (no se podría marcar como pagado)
+    if (pedido.metodoPago === 'tarjeta') {
+      return res.status(500).json({
+        ok: false,
+        error: 'No se pudo registrar el pedido por un fallo del servidor. Inténtalo de nuevo en un momento o elige PayPal / transferencia.',
+        detalle: error.message
+      });
+    }
+
     pedido.id = pedido.id || Date.now();
     pedido.noGuardadoEnPanel = true;
 
@@ -1259,6 +1548,24 @@ app.post('/api/pedido', async (req, res) => {
       error: 'No se pudo registrar el pedido por un fallo del servidor. Escríbenos a trakeballer@gmail.com con tu pedido.',
       detalle: error.message
     });
+  }
+
+  // 1b) PAGO CON TARJETA: se manda al cliente a Stripe. Los avisos y el uso del código
+  //     se hacen cuando Stripe confirma el pago (webhook), no ahora.
+  if (pedido.metodoPago === 'tarjeta') {
+    try {
+      const sesion = await crearSesionPago(pedido);
+      await actualizarPedido(pedido.id, p => { p.stripeSesion = sesion.id; })
+        .catch(error => console.error('[stripe] No se pudo guardar la sesión en el pedido:', error));
+      return res.json({ ok: true, pedidoId: pedido.id, resumen: resumenPedido(pedido), urlPago: sesion.url });
+    } catch (error) {
+      console.error('[stripe] No se pudo crear el pago:', error);
+      return res.status(500).json({
+        ok: false,
+        error: 'No se pudo abrir el pago con tarjeta. Inténtalo de nuevo o elige PayPal / transferencia.',
+        detalle: error.message
+      });
+    }
   }
 
   // 2) Contar el uso del código (si falla no afecta al pedido, que ya está guardado)
@@ -2169,6 +2476,7 @@ app.listen(PORT, () => {
   migrarARedis();
   console.log(`[datos] Pedidos, sugerencias, reseñas y descuentos: ${USA_REDIS ? 'Upstash Redis' : 'archivo orders.json'}`);
   console.log(`🚀 Trakeballer funcionando en puerto ${PORT}`);
+  console.log(`[stripe] Clave: ${STRIPE_SECRET_KEY ? STRIPE_SECRET_KEY.slice(0, 8) + '...' : 'NO CONFIGURADA'} · Webhook: ${STRIPE_WEBHOOK_SECRET ? 'CONFIGURADO' : 'NO CONFIGURADO'}`);
   console.log(`[email] EMAIL_TO: ${process.env.EMAIL_TO || EMAIL_TIENDA}`);
   console.log(`[email] EMAIL_FROM: ${process.env.EMAIL_FROM || 'NO CONFIGURADO'}`);
   console.log(`[email] SMTP: ${process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS ? 'CONFIGURADO (' + process.env.SMTP_HOST + ')' : 'NO CONFIGURADO'}`);

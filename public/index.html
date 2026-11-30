@@ -1779,7 +1779,18 @@ Nuestra red de distribución opera a nivel internacional, por lo que los tiempos
         <span>Email (te enviaremos el ticket de compra)</span>
         <input type="email" id="clienteEmail" placeholder="para el justificante del pedido">
       </label>
-      <div class="pago-paypal">
+      <div class="metodo-pago" style="margin:14px 0 10px;">
+        <h5 style="margin:0 0 8px;">¿Cómo quieres pagar?</h5>
+        <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px;cursor:pointer;">
+          <input type="radio" name="metodoPago" value="tarjeta" checked style="width:auto;margin:0;">
+          <span><strong>Tarjeta, Apple Pay o Google Pay</strong> · pago seguro con Stripe</span>
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer;">
+          <input type="radio" name="metodoPago" value="paypal" style="width:auto;margin:0;">
+          <span>PayPal o transferencia</span>
+        </label>
+      </div>
+      <div class="pago-paypal" id="infoPaypal" style="display:none;">
         <h5>Métodos de pago: PayPal o transferencia</h5>
         <p><strong>Opción 1 · PayPal:</strong> envía el importe total por PayPal a <strong><a href="mailto:trakeballer@gmail.com">trakeballer@gmail.com</a></strong>. Al enviar el dinero no pongas ningún concepto ni mensaje.</p>
         <p><strong>Opción 2 · Transferencia por IBAN:</strong> también puedes pagar por transferencia bancaria. El número de IBAN te llegará al correo del pedido (escribe tu email arriba para recibirlo).</p>
@@ -1924,7 +1935,18 @@ Nuestra red de distribución opera a nivel internacional, por lo que los tiempos
       <div class="resumen-linea resumen-linea--total"><span>Total</span><strong id="amigoResTotal">0,00 €</strong></div>
     </div>
 
-    <div class="pago-paypal">
+    <div class="metodo-pago" style="margin:14px 0 10px;">
+      <h5 style="margin:0 0 8px;">¿Cómo quieres pagar?</h5>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px;cursor:pointer;">
+        <input type="radio" name="metodoPagoAmigo" value="tarjeta" checked style="width:auto;margin:0;">
+        <span><strong>Tarjeta, Apple Pay o Google Pay</strong> · pago seguro con Stripe</span>
+      </label>
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;">
+        <input type="radio" name="metodoPagoAmigo" value="paypal" style="width:auto;margin:0;">
+        <span>PayPal o transferencia</span>
+      </label>
+    </div>
+    <div class="pago-paypal" id="infoPaypalAmigo" style="display:none;">
       <h5>Métodos de pago: PayPal o transferencia</h5>
       <p><strong>Opción 1 · PayPal:</strong> envía el importe total por PayPal a <strong><a href="mailto:trakeballer@gmail.com">trakeballer@gmail.com</a></strong>. Al enviar el dinero no pongas ningún concepto ni mensaje.</p>
       <p><strong>Opción 2 · Transferencia por IBAN:</strong> también puedes pagar por transferencia bancaria. El número de IBAN te llegará al correo del pedido (escribe tu email en el formulario para recibirlo).</p>

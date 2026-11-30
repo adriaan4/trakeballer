@@ -252,6 +252,14 @@ async function marcarListo(id, listo) {
 }
 
 // Desglose de precios y descuentos de un pedido (también para pedidos antiguos).
+// Etiqueta de pago: tarjeta pagada / tarjeta sin pagar / PayPal-transferencia
+function etiquetaPago(p) {
+  const estilo = 'font-size:0.75rem;padding:2px 8px;border-radius:999px;vertical-align:middle;margin-left:6px;text-decoration:none;display:inline-block;';
+  if (p.pagado) return `<span style="${estilo}background:#14532d;color:#bbf7d0;">💳 Pagado ${Number(p.importePagado || p.total || 0).toFixed(2)}€</span>`;
+  if (p.metodoPago === 'tarjeta') return `<span style="${estilo}background:#7c2d12;color:#fed7aa;">⏳ Tarjeta sin pagar${p.estadoPago === 'caducado' ? ' (caducado)' : ''}</span>`;
+  return `<span style="${estilo}background:#333;color:#ccc;">PayPal / transferencia</span>`;
+}
+
 function desgloseHTML(p) {
   const items = p.items || p.productos || p.carrito || [];
   const sinDesc = typeof p.subtotalSinDescuentos === 'number'
@@ -287,7 +295,7 @@ function pintarPedidos() {
   lista.innerHTML = pedidos.map(p => `
     <div class="pedido ${p.listo ? 'listo' : ''}">
       <div class="cabecera">
-        <h2>Pedido #${p.id}${p.tipo === 'amigo-invisible' ? ' (Amigo invisible)' : ''}</h2>
+        <h2>Pedido #${p.id}${p.tipo === 'amigo-invisible' ? ' (Amigo invisible)' : ''} ${etiquetaPago(p)}</h2>
         ${p.listo
           ? `<button class="btn-pendiente" onclick="marcarListo(${p.id}, false)">Volver a pendiente</button>`
           : `<button class="btn-listo" onclick="marcarListo(${p.id}, true)">✔ Marcar como listo</button>`

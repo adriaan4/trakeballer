@@ -1882,6 +1882,37 @@ function mensajePedidoEnviado(data) {
     + 'Después, mándanos el comprobante y el número de pedido a trakeballer@gmail.com.';
 }
 
+/* =========================================================
+   MÉTODO DE PAGO (tarjeta con Stripe o PayPal / transferencia)
+========================================================= */
+function metodoPagoElegido(nombre) {
+  const marcado = document.querySelector(`input[name="${nombre}"]:checked`);
+  return marcado && marcado.value === 'paypal' ? 'paypal' : 'tarjeta';
+}
+
+// Enseña la info de PayPal solo si se elige PayPal y cambia el texto del botón
+function prepararSelectorPago(nombre, idInfo, idBoton) {
+  const actualizar = () => {
+    const metodo = metodoPagoElegido(nombre);
+    const info = document.getElementById(idInfo);
+    const boton = document.getElementById(idBoton);
+    if (info) info.style.display = metodo === 'paypal' ? '' : 'none';
+    if (boton) boton.textContent = metodo === 'paypal' ? 'Enviar pedido' : 'Ir a pagar con tarjeta';
+  };
+  document.querySelectorAll(`input[name="${nombre}"]`).forEach(r => r.addEventListener('change', actualizar));
+  actualizar();
+}
+
+prepararSelectorPago('metodoPago', 'infoPaypal', 'btnEnviarPedido');
+prepararSelectorPago('metodoPagoAmigo', 'infoPaypalAmigo', 'btnAmigoEnviarPedido');
+
+// Lleva al cliente a la página de pago de Stripe
+function irAPagar(data, estado) {
+  estado.className = 'form-envio__estado ok';
+  estado.textContent = `Pedido #${data.pedidoId} creado. Te llevamos al pago seguro con tarjeta...`;
+  window.location.href = data.urlPago;
+}
+
 /* Envío del pedido al servidor.
    - Cada envío lleva un idCliente: si hay un corte de conexión se reintenta solo y el
      servidor NO duplica el pedido.
@@ -1966,6 +1997,7 @@ document.getElementById('formEnvio').addEventListener('submit', async (e) => {
     envio,
     total,
     codigoDescuento: cuponCarrito && cuponCarrito.get() ? cuponCarrito.get().codigo : '',
+    metodoPago: metodoPagoElegido('metodoPago'),
     cliente: {
       nombre: document.getElementById('clienteNombre').value.trim(),
       direccion: document.getElementById('clienteDireccion').value.trim(),
@@ -1982,6 +2014,13 @@ document.getElementById('formEnvio').addEventListener('submit', async (e) => {
 
   try {
     const data = await enviarPedidoAlServidor(pedido);
+
+    if (data.ok && data.urlPago) {
+      // Pago con tarjeta: el carrito se vacía al volver de Stripe con el pago hecho
+      enviadoOk = true;
+      irAPagar(data, estado);
+      return;
+    }
 
     if (data.ok) {
       enviadoOk = true;
@@ -2145,6 +2184,7 @@ document.getElementById('btnAmigoEnviarPedido').addEventListener('click', async 
     subtotal,
     total,
     codigoDescuento: cuponAmigo && cuponAmigo.get() ? cuponAmigo.get().codigo : '',
+    metodoPago: metodoPagoElegido('metodoPagoAmigo'),
     cliente: {
       nombre: nombreComprador,
       direccion,
@@ -2161,6 +2201,12 @@ document.getElementById('btnAmigoEnviarPedido').addEventListener('click', async 
 
   try {
     const data = await enviarPedidoAlServidor(pedido);
+
+    if (data.ok && data.urlPago) {
+      enviadoOk = true;
+      irAPagar(data, estado);
+      return;
+    }
 
     if (data.ok) {
       enviadoOk = true;
@@ -2495,6 +2541,47 @@ document.querySelectorAll('.overlay').forEach(ov => {
     img.style.transform = 'scale(1)';
     img.style.transformOrigin = 'center center';
   }, true);
+})();
+
+/* =========================================================
+   VUELTA DESDE STRIPE (?pago=ok o ?pago=cancelado)
+========================================================= */
+(function avisoVueltaPago() {
+  const params = new URLSearchParams(location.search);
+  const pago = params.get('pago');
+  if (!pago) return;
+  const numPedido = (params.get('pedido') || '').replace(/\D/g, '');
+
+  const ok = pago === 'ok';
+  if (ok) {
+    try {
+      carrito = [];
+      guardarCarrito();
+      if (cuponCarrito) cuponCarrito.reset();
+    } catch (e) { console.error(e); }
+  }
+
+  const aviso = document.createElement('div');
+  aviso.setAttribute('role', 'status');
+  aviso.style.cssText = 'position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:99999;max-width:92vw;width:460px;'
+    + 'padding:16px 44px 16px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-family:inherit;line-height:1.45;'
+    + (ok ? 'background:#effaf2;color:#14532d;border:2px solid #1a7f37;' : 'background:#fff7ed;color:#7c2d12;border:2px solid #ea580c;');
+  aviso.innerHTML = ok
+    ? `<strong>✅ ¡Pago completado!</strong><br>Tu pedido${numPedido ? ' #' + numPedido : ''} está pagado. Te llegará un correo con el justificante y te avisaremos con el código de seguimiento cuando lo enviemos.`
+    : `<strong>Pago cancelado.</strong><br>No se ha cobrado nada. Tus camisetas siguen en el carrito: puedes intentarlo de nuevo cuando quieras.`;
+
+  const cerrar = document.createElement('button');
+  cerrar.type = 'button';
+  cerrar.textContent = '✕';
+  cerrar.setAttribute('aria-label', 'Cerrar');
+  cerrar.style.cssText = 'position:absolute;top:8px;right:10px;background:none;border:none;font-size:18px;cursor:pointer;color:inherit;';
+  cerrar.addEventListener('click', () => aviso.remove());
+  aviso.appendChild(cerrar);
+  document.body.appendChild(aviso);
+  setTimeout(() => aviso.remove(), 15000);
+
+  // Quita ?pago=... de la dirección para que no salga otra vez al recargar
+  history.replaceState(null, '', location.pathname + location.hash);
 })();
 
 /* Estado inicial */
