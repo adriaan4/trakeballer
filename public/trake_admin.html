@@ -280,6 +280,7 @@ function desgloseHTML(p) {
     h += `<p style="color:#4ade80;">🏷️ Código <strong>${esc(dc.codigo)}</strong> (${valor}): -${Number(dc.importe).toFixed(2)}€</p>`;
   }
   if (typeof p.envio === 'number') h += `<p>Envío: ${p.envio > 0 ? p.envio.toFixed(2) + '€' : 'Gratis'}</p>`;
+  if (Number(p.recargo) > 0) h += `<p>Recargo pedido pequeño: ${Number(p.recargo).toFixed(2)}€</p>`;
   return h;
 }
 

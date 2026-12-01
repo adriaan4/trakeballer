@@ -1682,15 +1682,32 @@ function actualizarContadorCarrito() {
 var cuponCarrito = null;
 var cuponAmigo = null;
 
-/* Pedido mínimo: 2 camisetas (el servidor también lo comprueba). */
-const MIN_CAMISETAS_PEDIDO = 2;
+/* Sin pedido mínimo: basta con 1 camiseta (los pedidos pequeños llevan recargo). */
+const MIN_CAMISETAS_PEDIDO = 1;
 
 function contarCamisetas(items) {
   return items.reduce((s, it) => s + (Number(it.cantidad) || 0), 0);
 }
 
+/* Recargo por pedido pequeño: 1 camiseta = 5 €, 2 camisetas = 2 €, 3 o más = sin recargo.
+   (El servidor calcula lo mismo en server.js -> calcularRecargo) */
+function calcularRecargo(items) {
+  const unidades = contarCamisetas(items);
+  if (unidades === 1) return 5;
+  if (unidades === 2) return 2;
+  return 0;
+}
+
+// Pinta la fila "Recargo" de un resumen (se oculta si no hay recargo)
+function pintarRecargo(idFila, idImporte, recargo) {
+  const fila = document.getElementById(idFila);
+  if (!fila) return;
+  fila.style.display = recargo > 0 ? '' : 'none';
+  document.getElementById(idImporte).textContent = recargo.toFixed(2) + ' €';
+}
+
 function avisarMinimoCamisetas(estado) {
-  const texto = `El pedido mínimo es de ${MIN_CAMISETAS_PEDIDO} camisetas. Añade al menos otra camiseta para poder enviarlo.`;
+  const texto = 'Añade al menos una camiseta para poder enviar el pedido.';
   estado.className = 'form-envio__estado error';
   estado.textContent = texto;
   alert(texto);
@@ -1848,7 +1865,9 @@ function renderCarrito() {
 
   document.getElementById('resSubtotal').textContent = subtotal.toFixed(2) + ' €';
   document.getElementById('resEnvio').textContent = envio > 0 ? envio.toFixed(2) + ' €' : 'Gratis';
-  document.getElementById('resTotal').textContent = (subtotal - importeCupon + envio).toFixed(2) + ' €';
+  const recargo = calcularRecargo(carrito);
+  pintarRecargo('resRecargoWrap', 'resRecargo', recargo);
+  document.getElementById('resTotal').textContent = (subtotal - importeCupon + envio + recargo).toFixed(2) + ' €';
 
   actualizarContadorCarrito();
 }
@@ -1986,7 +2005,8 @@ document.getElementById('formEnvio').addEventListener('submit', async (e) => {
   const subtotal = calcularSubtotalConOfertas(carrito);
   const envio = calcularEnvio(carrito);
   const importeCupon = cuponCarrito ? cuponCarrito.importe(subtotal) : 0;
-  const total = Math.round((subtotal - importeCupon + envio) * 100) / 100;
+  const recargo = calcularRecargo(carrito);
+  const total = Math.round((subtotal - importeCupon + envio + recargo) * 100) / 100;
 
   const prefijoTelefono = document.getElementById('clienteTelefonoPrefijo').value;
   const numeroTelefono = document.getElementById('clienteTelefono').value.trim();
@@ -2096,7 +2116,9 @@ function actualizarResumenAmigo() {
     fila.style.display = 'none';
   }
   document.getElementById('amigoResSubtotal').textContent = subtotal.toFixed(2) + ' €';
-  document.getElementById('amigoResTotal').textContent = (subtotal - importe).toFixed(2) + ' €';
+  const recargo = calcularRecargo(itemsAmigoActuales());
+  pintarRecargo('amigoResRecargoWrap', 'amigoResRecargo', recargo);
+  document.getElementById('amigoResTotal').textContent = (subtotal - importe + recargo).toFixed(2) + ' €';
 }
 
 cuponCarrito = crearGestorCupon({
@@ -2174,7 +2196,7 @@ document.getElementById('btnAmigoEnviarPedido').addEventListener('click', async 
 
   const subtotal = calcularSubtotalConOfertas(items);
   const importeCupon = cuponAmigo ? cuponAmigo.importe(subtotal) : 0;
-  const total = Math.round((subtotal - importeCupon) * 100) / 100;
+  const total = Math.round((subtotal - importeCupon + calcularRecargo(items)) * 100) / 100;
   const esEmail = contacto.includes('@');
 
   const pedido = {

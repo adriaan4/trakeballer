@@ -447,6 +447,7 @@ function resumenPedido(pedido) {
     descuentoCantidad: Number(pedido.descuentoCantidad) || 0,
     descuentoCodigo: pedido.descuentoCodigo || null,
     envio: typeof pedido.envio === 'number' ? pedido.envio : null,
+    recargo: Number(pedido.recargo) || 0,
     total: Number(pedido.total) || 0
   };
 }
@@ -481,6 +482,10 @@ function lineasTotalesTexto(pedido) {
 
   if (envio !== null) {
     texto += `Envío: ${envio > 0 ? envio.toFixed(2) + '€' : 'Gratis'}\n`;
+  }
+
+  if (Number(pedido.recargo) > 0) {
+    texto += `Recargo por pedido pequeño: ${Number(pedido.recargo).toFixed(2)}€\n`;
   }
 
   return texto + `TOTAL: ${total}€`;
@@ -575,8 +580,8 @@ async function sumarUsoDescuento(codigo) {
   }
 }
 
-// Mínimo de camisetas para poder hacer un pedido (si hay menos, no se guarda ni se envía nada).
-const MIN_CAMISETAS_PEDIDO = 2;
+// Sin pedido mínimo: basta con 1 camiseta (los pedidos pequeños llevan recargo, ver calcularRecargo).
+const MIN_CAMISETAS_PEDIDO = 1;
 
 function contarUnidades(pedido) {
   return obtenerItems(pedido).reduce((suma, item) => suma + normalizarProducto(item).cantidad, 0);
@@ -973,6 +978,10 @@ function bloqueTotalesHTML(pedido) {
     html += `<p><strong>Envío:</strong> ${pedido.envio > 0 ? pedido.envio.toFixed(2) + '€' : 'Gratis'}</p>`;
   }
 
+  if (Number(pedido.recargo) > 0) {
+    html += `<p><strong>Recargo por pedido pequeño:</strong> ${Number(pedido.recargo).toFixed(2)}€</p>`;
+  }
+
   return html;
 }
 
@@ -1192,6 +1201,14 @@ const ENVIO_COSTE = 5;
 const ENVIO_UNIDADES_GRATIS = 6;
 const MAX_CAMISETAS_PEDIDO = 500;
 
+// Recargo por pedido pequeño: 1 camiseta = 5 €, 2 camisetas = 2 €, 3 o más = sin recargo.
+// Debe coincidir con calcularRecargo() de public/js/app.js
+function calcularRecargo(unidades) {
+  if (unidades === 1) return 5;
+  if (unidades === 2) return 2;
+  return 0;
+}
+
 function precioPorTipoServidor(cantidad, esRetro) {
   if (!cantidad || cantidad <= 0) return 0;
   const precioUnidad = esRetro ? PRECIO_RETRO_BASE : PRECIO_ACTUAL_BASE;
@@ -1208,7 +1225,7 @@ function precioPorTipoServidor(cantidad, esRetro) {
   return costes[cantidad];
 }
 
-// Devuelve { subtotal (ya con ofertas por cantidad), envio (null en amigo invisible) }
+// Devuelve { subtotal (ya con ofertas por cantidad), envio (null en amigo invisible), recargo }
 function calcularImportesServidor(pedido) {
   const unidades = { actual: 0, retro: 0 };
   obtenerItems(pedido).forEach(item => {
@@ -1221,7 +1238,7 @@ function calcularImportesServidor(pedido) {
   const envio = pedido.tipo === 'amigo-invisible'
     ? null
     : (total > 0 && total < ENVIO_UNIDADES_GRATIS ? ENVIO_COSTE : 0);
-  return { subtotal, envio, unidades: total };
+  return { subtotal, envio, recargo: calcularRecargo(total), unidades: total };
 }
 
 // ============================================================
@@ -1414,7 +1431,7 @@ app.post('/api/pedido', async (req, res) => {
     if (unidadesPedido < MIN_CAMISETAS_PEDIDO) {
       return res.status(400).json({
         ok: false,
-        error: `El pedido mínimo es de ${MIN_CAMISETAS_PEDIDO} camisetas. Añade al menos otra camiseta para poder enviarlo.`
+        error: 'Añade al menos una camiseta para poder enviar el pedido.'
       });
     }
 
@@ -1431,7 +1448,7 @@ app.post('/api/pedido', async (req, res) => {
     }
 
     // Campos que solo puede poner el servidor (nunca se aceptan de la web)
-    ['pagado', 'estadoPago', 'pagadoEn', 'stripeSesion', 'importePagado', 'noGuardadoEnPanel', 'listo']
+    ['pagado', 'estadoPago', 'pagadoEn', 'stripeSesion', 'importePagado', 'noGuardadoEnPanel', 'listo', 'recargo']
       .forEach(campo => { delete pedido[campo]; });
 
     if (unidadesPedido > MAX_CAMISETAS_PEDIDO) {
@@ -1453,7 +1470,8 @@ app.post('/api/pedido', async (req, res) => {
     pedido.subtotal = importes.subtotal;
     if (importes.envio === null) delete pedido.envio;
     else pedido.envio = importes.envio;
-    pedido.total = redondear2(importes.subtotal + (importes.envio || 0));
+    pedido.recargo = importes.recargo;
+    pedido.total = redondear2(importes.subtotal + (importes.envio || 0) + importes.recargo);
 
     // Identificador que genera la web en cada envío: si la web reintenta por un corte de
     // conexión, el pedido NO se duplica (se devuelve el que ya estaba guardado).
@@ -1503,7 +1521,7 @@ app.post('/api/pedido', async (req, res) => {
         valor: descuentoUsado.valor,
         importe
       };
-      pedido.total = redondear2(Math.max(0, base - importe) + envio);
+      pedido.total = redondear2(Math.max(0, base - importe) + envio + (Number(pedido.recargo) || 0));
     } else {
       delete pedido.codigoDescuento;
     }
