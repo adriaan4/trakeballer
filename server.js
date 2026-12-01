@@ -650,6 +650,11 @@ const SESIONES_ADMIN = new Map(); // token -> caducidad
 const DURACION_SESION_MS = 8 * 60 * 60 * 1000;
 
 function comprobarSesionAdmin(req, res) {
+  // Desde el panel /admin se entra con la contraseña de administrador (ADMIN_PASSWORD)
+  if (req.headers['x-admin-key'] && credencialesPanelOk(req)) {
+    return true;
+  }
+
   const cabecera = req.get('authorization') || '';
   const token = cabecera.startsWith('Bearer ') ? cabecera.slice(7) : '';
   const caduca = SESIONES_ADMIN.get(token);
@@ -1725,11 +1730,23 @@ app.post('/api/resena', async (req, res) => {
 // ADMIN: VER Y GESTIONAR PEDIDOS
 // ============================================================
 
-function comprobarAdmin(req, res) {
-  const clave = req.query.clave || req.headers['x-admin-key'];
+// Usuario y contraseña del panel /admin:
+//   usuario = ADMIN_USER (por defecto "trakeballer"), contraseña = ADMIN_PASSWORD
+function credencialesPanelOk(req) {
+  const usuario = String(req.headers['x-admin-user'] || req.query.usuario || '');
+  const clave = String(req.headers['x-admin-key'] || req.query.clave || '');
+  if (!process.env.ADMIN_PASSWORD || !usuario || !clave) return false;
+  return iguales(usuario, ADMIN_USER) && iguales(clave, process.env.ADMIN_PASSWORD);
+}
 
-  if (!process.env.ADMIN_PASSWORD || clave !== process.env.ADMIN_PASSWORD) {
-    res.status(401).json({ ok: false, error: 'No autorizado.' });
+function comprobarAdmin(req, res) {
+  if (!credencialesPanelOk(req)) {
+    // Frena a quien intente adivinar la contraseña
+    if (superaLimite('panel:' + req.ip, 30, 15 * 60 * 1000)) {
+      res.status(429).json({ ok: false, error: 'Demasiados intentos. Espera unos minutos.' });
+      return false;
+    }
+    res.status(401).json({ ok: false, error: 'Usuario o contraseña incorrectos.' });
     return false;
   }
 
@@ -2481,6 +2498,152 @@ app.delete('/api/admin/soporte/:id', async (req, res) => {
 // ============================================================
 // RUTA PRINCIPAL
 // ============================================================
+
+// ============================================================
+// CONTADOR DE VISITAS
+// - La web llama a POST /api/visita una vez por sesión (visita = alguien entra a la web).
+// - "Únicos" = personas distintas ese día (por un identificador anónimo del navegador).
+// - Se guarda por día (hora de España) y de dónde vienen (Instagram, TikTok, Google...).
+// - Con Upstash se guarda en Redis; si no, en visitas.json.
+// ============================================================
+
+const VISITAS_FILE = path.join(DATA_DIR, 'visitas.json');
+const REDIS_VISITAS = 'trakeballer:visitas'; // hash: "AAAA-MM-DD:v", "AAAA-MM-DD:u", "AAAA-MM-DD:o:origen"
+const ORIGENES_VISITA = ['instagram', 'tiktok', 'youtube', 'google', 'whatsapp', 'facebook', 'otra web', 'directo'];
+const UNICOS_MEMORIA = new Map(); // fecha -> Set de ids (si no hay Redis)
+
+function fechaEspana(fecha = new Date()) {
+  return fecha.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }); // AAAA-MM-DD
+}
+
+function origenVisita(referrer, utm) {
+  const texto = `${utm || ''} ${referrer || ''}`.toLowerCase();
+  if (/instagram|ig\b|l\.instagram/.test(texto)) return 'instagram';
+  if (/tiktok/.test(texto)) return 'tiktok';
+  if (/youtube|youtu\.be/.test(texto)) return 'youtube';
+  if (/google/.test(texto)) return 'google';
+  if (/whatsapp|wa\.me/.test(texto)) return 'whatsapp';
+  if (/facebook|fb\.|messenger/.test(texto)) return 'facebook';
+  if (String(referrer || '').trim() && !/suga\.run|trakeballer/.test(texto)) return 'otra web';
+  return 'directo';
+}
+
+const ES_BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp\/|headless|lighthouse|curl|wget|python|node-fetch|axios/i;
+
+async function sumarVisita(fecha, idVisitante, origen) {
+  if (USA_REDIS) {
+    await redis(['HINCRBY', REDIS_VISITAS, `${fecha}:v`, 1]);
+    await redis(['HINCRBY', REDIS_VISITAS, `${fecha}:o:${origen}`, 1]);
+    if (idVisitante) {
+      const claveSet = `${REDIS_VISITAS}:u:${fecha}`;
+      const nuevo = await redis(['SADD', claveSet, idVisitante]);
+      await redis(['EXPIRE', claveSet, 3 * 24 * 60 * 60]);
+      if (nuevo === 1) await redis(['HINCRBY', REDIS_VISITAS, `${fecha}:u`, 1]);
+    }
+    return;
+  }
+
+  const datos = leerJSONObjeto(VISITAS_FILE);
+  const sumar = campo => { datos[campo] = (Number(datos[campo]) || 0) + 1; };
+  sumar(`${fecha}:v`);
+  sumar(`${fecha}:o:${origen}`);
+
+  if (idVisitante) {
+    if (!UNICOS_MEMORIA.has(fecha)) {
+      UNICOS_MEMORIA.clear(); // solo hace falta el día de hoy
+      UNICOS_MEMORIA.set(fecha, new Set());
+    }
+    const vistos = UNICOS_MEMORIA.get(fecha);
+    if (!vistos.has(idVisitante)) {
+      vistos.add(idVisitante);
+      sumar(`${fecha}:u`);
+    }
+  }
+  fs.writeFileSync(VISITAS_FILE, JSON.stringify(datos));
+}
+
+function leerJSONObjeto(archivo) {
+  try {
+    const datos = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+    return datos && typeof datos === 'object' && !Array.isArray(datos) ? datos : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+async function leerVisitas() {
+  const plano = USA_REDIS ? await redis(['HGETALL', REDIS_VISITAS]) : null;
+  const datos = {};
+  if (Array.isArray(plano)) {
+    for (let i = 0; i < plano.length; i += 2) datos[plano[i]] = Number(plano[i + 1]) || 0;
+  } else if (plano && typeof plano === 'object') {
+    Object.assign(datos, plano);
+  } else if (!USA_REDIS) {
+    Object.assign(datos, leerJSONObjeto(VISITAS_FILE));
+  }
+  return datos;
+}
+
+app.post('/api/visita', async (req, res) => {
+  res.json({ ok: true }); // se responde ya: contar nunca debe frenar la web
+  try {
+    const ua = String(req.get('user-agent') || '');
+    if (!ua || ES_BOT.test(ua)) return;
+    if (superaLimite('visita:' + req.ip, 30, 60 * 60 * 1000)) return;
+
+    const idVisitante = String((req.body && req.body.id) || '').replace(/[^\w-]/g, '').slice(0, 64);
+    const origen = origenVisita(req.body && req.body.referrer, req.body && req.body.utm);
+    await sumarVisita(fechaEspana(), idVisitante, origen);
+  } catch (error) {
+    console.error('[visitas] No se pudo contar la visita:', error.message);
+  }
+});
+
+app.get('/api/admin/visitas', async (req, res) => {
+  if (!comprobarAdmin(req, res)) return;
+  try {
+    const datos = await leerVisitas();
+
+    // Últimos 30 días (de más antiguo a hoy), aunque algún día tenga 0
+    const dias = [];
+    for (let i = 29; i >= 0; i--) {
+      const fecha = fechaEspana(new Date(Date.now() - i * 24 * 60 * 60 * 1000));
+      dias.push({ fecha, visitas: Number(datos[`${fecha}:v`]) || 0, unicos: Number(datos[`${fecha}:u`]) || 0 });
+    }
+
+    let total = 0;
+    const origenes30 = {};
+    const fechas30 = new Set(dias.map(d => d.fecha));
+    Object.entries(datos).forEach(([campo, valor]) => {
+      const partes = campo.split(':');
+      if (partes[1] === 'v') total += Number(valor) || 0;
+      if (partes[1] === 'o' && fechas30.has(partes[0])) {
+        origenes30[partes[2]] = (origenes30[partes[2]] || 0) + (Number(valor) || 0);
+      }
+    });
+
+    const suma = lista => lista.reduce((s, d) => s + d.visitas, 0);
+    res.json({
+      ok: true,
+      hoy: dias[29],
+      ayer: dias[28],
+      ultimos7: suma(dias.slice(-7)),
+      ultimos30: suma(dias),
+      total,
+      dias,
+      origenes: ORIGENES_VISITA.map(o => ({ origen: o, visitas: origenes30[o] || 0 })).filter(o => o.visitas > 0),
+      almacenamientoPersistente: USA_REDIS || ALMACENAMIENTO_PERSISTENTE
+    });
+  } catch (error) {
+    console.error('[visitas] Error leyendo visitas:', error);
+    res.status(500).json({ ok: false, error: 'No se pudieron leer las visitas.' });
+  }
+});
+
+// Panel de administración (todo en uno): /admin
+app.get(['/admin', '/admin/'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'trake_admin.html'));
+});
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

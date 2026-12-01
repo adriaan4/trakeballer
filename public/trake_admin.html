@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pedidos - Trakeballer</title>
+<title>Panel - Trakeballer</title>
+<meta name="robots" content="noindex, nofollow">
 <style>
   body { font-family: system-ui, sans-serif; background:#111; color:#eee; margin:0; padding:20px; }
   h1 { font-size:1.4rem; margin-bottom:16px; }
@@ -27,7 +28,34 @@
   .filtros { margin-bottom:16px; }
   .filtros button { background:#222; color:#ccc; border:1px solid #444; margin-right:8px; padding:6px 12px; }
   .filtros button.activo { background:#4ade80; color:#111; border-color:#4ade80; }
-  .tabs { display:flex; gap:8px; margin-bottom:18px; border-bottom:1px solid #333; }
+  .tabs { display:flex; gap:8px; margin-bottom:18px; border-bottom:1px solid #333; flex-wrap:wrap; }
+  /* Resumen / visitas */
+  .tarjetas { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; margin-bottom:18px; }
+  .tarjeta { background:#1c1c1c; border:1px solid #333; border-radius:10px; padding:14px; }
+  .tarjeta small { display:block; color:#999; font-size:0.78rem; text-transform:uppercase; letter-spacing:.03em; }
+  .tarjeta strong { display:block; font-size:1.7rem; color:#4ade80; margin-top:4px; }
+  .tarjeta span { color:#aaa; font-size:0.82rem; }
+  .caja-panel { background:#1c1c1c; border:1px solid #333; border-radius:10px; padding:16px; margin-bottom:16px; }
+  .caja-panel h2 { margin:0 0 12px; font-size:1.05rem; color:#4ade80; }
+  .grafica { display:flex; align-items:flex-end; gap:3px; height:160px; padding-top:8px; }
+  .grafica .barra { flex:1; background:#4ade80; border-radius:3px 3px 0 0; min-height:2px; position:relative; }
+  .grafica .barra.hoy { background:#facc15; }
+  .grafica-ejes { display:flex; justify-content:space-between; color:#888; font-size:0.75rem; margin-top:6px; }
+  .origen { display:grid; grid-template-columns:90px 1fr 50px; gap:10px; align-items:center; margin:6px 0; font-size:0.9rem; }
+  .origen .pista { background:#2a2a2a; border-radius:6px; height:12px; overflow:hidden; }
+  .origen .pista div { background:#4ade80; height:100%; }
+  .nota-panel { color:#888; font-size:0.82rem; margin:8px 0 0; }
+  /* Descuentos */
+  .desc-grid { display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr auto; gap:12px; align-items:end; }
+  .desc-grid label { display:block; font-size:0.85rem; color:#aaa; margin-bottom:4px; }
+  .desc-grid input, .desc-grid select { margin-bottom:0; }
+  .tabla-desc { width:100%; border-collapse:collapse; font-size:0.93rem; }
+  .tabla-desc th, .tabla-desc td { text-align:left; padding:9px 8px; border-bottom:1px solid #2c2c2c; }
+  .tabla-desc th { color:#aaa; font-weight:600; font-size:0.8rem; text-transform:uppercase; }
+  .tabla-desc td.codigo { font-weight:bold; color:#facc15; letter-spacing:.04em; }
+  .tabla-desc tr.inactivo td { opacity:.45; }
+  .btn-rojo { background:#3a1a1a; color:#f87171; border:1px solid #6b2a2a; }
+  @media (max-width:640px) { .desc-grid { grid-template-columns:1fr; } }
   .tabs button { background:transparent; color:#aaa; border-radius:8px 8px 0 0; padding:10px 18px; font-size:0.95rem; }
   .tabs button.activo { background:#4ade80; color:#111; }
   .caja { background:#1c1c1c; border:1px solid #333; border-radius:10px; padding:14px 16px; margin-bottom:18px; }
@@ -103,20 +131,45 @@
 </header>
 
 <div id="login">
-  <h1>Acceso pedidos</h1>
-  <input id="clave" type="password" placeholder="Contraseña de administrador">
+  <h1>Panel Trakeballer</h1>
+  <input id="usuario" type="text" placeholder="Usuario" autocomplete="username" autocapitalize="none" value="trakeballer">
+  <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password" onkeydown="if (event.key === 'Enter') entrar()">
   <button class="btn-login" onclick="entrar()">Entrar</button>
   <div id="estado"></div>
 </div>
 
 <div id="panel" style="display:none;">
   <div class="tabs">
-    <button id="tabBtnPedidos" class="activo" onclick="verTab('pedidos')">📦 Pedidos</button>
+    <button id="tabBtnResumen" class="activo" onclick="verTab('resumen')">📊 Resumen</button>
+    <button id="tabBtnPedidos" onclick="verTab('pedidos')">📦 Pedidos</button>
     <button id="tabBtnCamisetas" onclick="verTab('camisetas')">👕 Subir camisetas</button>
     <button id="tabBtnMensajes" onclick="verTab('mensajes')">💬 Mensajes<span id="badgeMensajes" class="tab-badge" style="display:none;"></span></button>
+    <button id="tabBtnDescuentos" onclick="verTab('descuentos')">🏷️ Descuentos</button>
   </div>
 
-  <div id="tabPedidos">
+  <div id="tabResumen">
+    <h1>Resumen <button class="btn-pendiente" style="font-size:0.8rem;margin-left:8px;" onclick="cargarVisitas()">↻ Actualizar</button></h1>
+    <div id="avisoVisitas" style="display:none;background:#3b1d1d;border:1px solid #f87171;color:#fecaca;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:0.88rem;">
+      ⚠️ Sin almacenamiento persistente: el contador de visitas se reinicia al redesplegar. Usa Upstash o DATA_DIR para que no se pierda.
+    </div>
+    <div class="tarjetas" id="tarjetasVisitas"><div class="tarjeta"><small>Visitas</small><strong>…</strong></div></div>
+    <div class="caja-panel">
+      <h2>Visitas de los últimos 30 días</h2>
+      <div class="grafica" id="graficaVisitas"></div>
+      <div class="grafica-ejes"><span id="ejeInicio"></span><span>hoy</span></div>
+    </div>
+    <div class="caja-panel">
+      <h2>¿De dónde vienen? <span style="color:#888;font-weight:normal;font-size:0.85rem;">(últimos 30 días)</span></h2>
+      <div id="origenesVisitas"></div>
+    </div>
+    <div class="caja-panel">
+      <h2>Pedidos</h2>
+      <div class="tarjetas" id="tarjetasPedidos" style="margin-bottom:0;"></div>
+    </div>
+    <p class="nota-panel">Una visita = alguien que entra a la web (se cuenta una vez por sesión). "Únicos" = personas distintas ese día. Tus visitas desde este navegador no se cuentan.</p>
+  </div>
+
+  <div id="tabPedidos" style="display:none;">
   <h1>Pedidos recibidos</h1>
   <div id="avisoDisco" style="display:none;background:#3b1d1d;border:1px solid #f87171;color:#fecaca;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:0.88rem;">
     ⚠️ El servidor no tiene almacenamiento persistente: estos pedidos se borrarán la próxima vez que se reinicie o redespliegue la web. Configura almacenamiento persistente en Suga (carpeta <code>DATA_DIR</code>) o usa la base de datos Upstash.
@@ -136,6 +189,32 @@
       <div class="soporte-chat" id="chatConv">
         <div style="padding:30px;color:#888;text-align:center;">Elige una conversación de la lista.</div>
       </div>
+    </div>
+  </div>
+
+  <div id="tabDescuentos" style="display:none;">
+    <h1>Códigos de descuento</h1>
+    <p class="nota-panel" style="margin:-6px 0 14px;">Se aplican al precio de las camisetas (sin envío ni recargo), en pedidos normales y de amigo invisible.</p>
+    <div class="caja-panel">
+      <h2>Añadir código</h2>
+      <div class="desc-grid">
+        <div><label for="dCodigo">Código</label><input id="dCodigo" type="text" maxlength="30" placeholder="Ej: VERANO10" autocomplete="off" style="text-transform:uppercase;"></div>
+        <div><label for="dTipo">Tipo</label>
+          <select id="dTipo" onchange="cambiarTipoDescuento()" style="padding:8px;width:100%;border-radius:6px;border:1px solid #444;background:#222;color:#eee;">
+            <option value="porcentaje">Porcentaje (%)</option>
+            <option value="euros">Euros (€)</option>
+          </select>
+        </div>
+        <div><label for="dValor" id="dValorLabel">Descuento (%)</label><input id="dValor" type="number" min="0" step="0.01" placeholder="10"></div>
+        <div><label for="dMin">Mínimo de camisetas</label><input id="dMin" type="number" min="0" step="1" placeholder="0 = sin mínimo"></div>
+        <button class="btn-listo" onclick="crearDescuento()">Añadir</button>
+      </div>
+      <div id="dMsg" style="font-size:0.88rem;margin-top:10px;min-height:18px;"></div>
+    </div>
+    <div class="caja-panel">
+      <h2>Códigos existentes</h2>
+      <div id="dLista"><p style="color:#888;">Cargando…</p></div>
+      <p class="nota-panel">Desactivar un código lo deja de aceptar sin borrarlo. Para cambiar el valor, elimínalo y créalo de nuevo.</p>
     </div>
   </div>
 
@@ -202,32 +281,40 @@
 
 <script>
 let CLAVE = '';
+let USUARIO = '';
 let PEDIDOS = [];
 let FILTRO = 'pendientes';
-let TAB_ACTUAL = 'pedidos';
+let TAB_ACTUAL = 'resumen';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function entrar() {
+  const usuario = document.getElementById('usuario').value.trim();
   const clave = document.getElementById('clave').value.trim();
-  if (!clave) return;
   const estado = document.getElementById('estado');
+  if (!usuario || !clave) { estado.textContent = 'Escribe usuario y contraseña.'; return; }
   estado.textContent = 'Cargando...';
   try {
-    const resp = await fetch('/api/pedidos?clave=' + encodeURIComponent(clave));
+    const resp = await fetch('/api/pedidos', { headers: { 'x-admin-user': usuario, 'x-admin-key': clave } });
     const data = await resp.json();
     if (!data.ok) {
-      estado.textContent = 'Contraseña incorrecta.';
+      estado.textContent = data.error || 'Usuario o contraseña incorrectos.';
+      sessionStorage.removeItem('adminClave');
+      sessionStorage.removeItem('adminUsuario');
       return;
     }
     CLAVE = clave;
+    USUARIO = usuario;
     sessionStorage.setItem('adminClave', clave);
+    sessionStorage.setItem('adminUsuario', usuario);
     document.getElementById('login').style.display = 'none';
     document.getElementById('panel').style.display = 'block';
     PEDIDOS = data.pedidos;
     document.getElementById('avisoDisco').style.display = data.almacenamientoPersistente === false ? 'block' : 'none';
     pintarPedidos();
     refrescarMensajes();
+    try { localStorage.setItem('tbNoContarVisitas', '1'); } catch (_) {}
+    cargarVisitas();
   } catch (e) {
     estado.textContent = 'Error de conexión.';
   }
@@ -241,9 +328,9 @@ function setFiltro(f) {
 }
 
 async function marcarListo(id, listo) {
-  await fetch(`/api/pedidos/${id}/listo?clave=${encodeURIComponent(CLAVE)}`, {
+  await fetch(`/api/pedidos/${id}/listo`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-admin-user': USUARIO, 'x-admin-key': CLAVE },
     body: JSON.stringify({ listo })
   });
   const p = PEDIDOS.find(p => p.id === id);
@@ -557,22 +644,166 @@ const fmtPrecio = n => Number(n).toFixed(2).replace('.', ',') + ' €';
 const normTxt = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const slugEquipo = t => 'adm-' + normTxt(t).replace(/ /g, '-');
 
+const TABS = ['resumen', 'pedidos', 'camisetas', 'mensajes', 'descuentos'];
+
 function verTab(t) {
-  document.getElementById('tabPedidos').style.display = t === 'pedidos' ? 'block' : 'none';
-  document.getElementById('tabCamisetas').style.display = t === 'camisetas' ? 'block' : 'none';
-  document.getElementById('tabMensajes').style.display = t === 'mensajes' ? 'block' : 'none';
-  document.getElementById('tabBtnPedidos').classList.toggle('activo', t === 'pedidos');
-  document.getElementById('tabBtnCamisetas').classList.toggle('activo', t === 'camisetas');
-  document.getElementById('tabBtnMensajes').classList.toggle('activo', t === 'mensajes');
+  TABS.forEach(nombre => {
+    const sufijo = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+    document.getElementById('tab' + sufijo).style.display = t === nombre ? 'block' : 'none';
+    document.getElementById('tabBtn' + sufijo).classList.toggle('activo', t === nombre);
+  });
   TAB_ACTUAL = t;
+  if (t === 'resumen') cargarVisitas();
   if (t === 'camisetas' && !CAMIS_CARGADAS) iniciarCamisetas();
   if (t === 'mensajes') cargarConversaciones();
+  if (t === 'descuentos') cargarDescuentos();
+}
+
+/* ---------------- RESUMEN / VISITAS ---------------- */
+const fmtNum = n => Number(n || 0).toLocaleString('es-ES');
+const fmtDia = f => { const [a, m, d] = f.split('-'); return `${d}/${m}`; };
+
+function tarjeta(titulo, valor, extra) {
+  return `<div class="tarjeta"><small>${esc(titulo)}</small><strong>${valor}</strong>${extra ? `<span>${extra}</span>` : ''}</div>`;
+}
+
+function pintarResumenPedidos() {
+  const pendientes = PEDIDOS.filter(p => !p.listo).length;
+  const pagados = PEDIDOS.filter(p => p.pagado);
+  const cobrado = pagados.reduce((s, p) => s + (Number(p.importePagado || p.total) || 0), 0);
+  const sinPagar = PEDIDOS.filter(p => p.metodoPago === 'tarjeta' && !p.pagado).length;
+  document.getElementById('tarjetasPedidos').innerHTML =
+    tarjeta('Pendientes', fmtNum(pendientes), 'sin marcar como listos') +
+    tarjeta('Pagados con tarjeta', fmtNum(pagados.length), cobrado.toFixed(2).replace('.', ',') + ' € cobrados') +
+    tarjeta('Tarjeta sin pagar', fmtNum(sinPagar), 'abrieron el pago y no lo acabaron') +
+    tarjeta('Pedidos totales', fmtNum(PEDIDOS.length), '');
+}
+
+async function cargarVisitas() {
+  pintarResumenPedidos();
+  try {
+    const d = await apiAdmin('/api/admin/visitas');
+    document.getElementById('avisoVisitas').style.display = d.almacenamientoPersistente === false ? 'block' : 'none';
+
+    document.getElementById('tarjetasVisitas').innerHTML =
+      tarjeta('Hoy', fmtNum(d.hoy.visitas), `${fmtNum(d.hoy.unicos)} únicos`) +
+      tarjeta('Ayer', fmtNum(d.ayer.visitas), `${fmtNum(d.ayer.unicos)} únicos`) +
+      tarjeta('Últimos 7 días', fmtNum(d.ultimos7), '') +
+      tarjeta('Últimos 30 días', fmtNum(d.ultimos30), '') +
+      tarjeta('Total', fmtNum(d.total), 'desde que se activó el contador');
+
+    const max = Math.max(1, ...d.dias.map(x => x.visitas));
+    document.getElementById('graficaVisitas').innerHTML = d.dias.map((x, i) =>
+      `<div class="barra ${i === d.dias.length - 1 ? 'hoy' : ''}" style="height:${(x.visitas / max) * 100}%" title="${fmtDia(x.fecha)}: ${x.visitas} visitas · ${x.unicos} únicos"></div>`
+    ).join('');
+    document.getElementById('ejeInicio').textContent = fmtDia(d.dias[0].fecha);
+
+    const maxO = Math.max(1, ...d.origenes.map(o => o.visitas));
+    const nombres = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', google: 'Google', whatsapp: 'WhatsApp', facebook: 'Facebook', 'otra web': 'Otra web', directo: 'Directo' };
+    document.getElementById('origenesVisitas').innerHTML = d.origenes.length
+      ? d.origenes.sort((a, b) => b.visitas - a.visitas).map(o => `
+          <div class="origen"><span>${esc(nombres[o.origen] || o.origen)}</span>
+            <div class="pista"><div style="width:${(o.visitas / maxO) * 100}%"></div></div>
+            <strong style="text-align:right;">${fmtNum(o.visitas)}</strong></div>`).join('')
+      : '<p style="color:#888;margin:0;">Todavía no hay visitas registradas.</p>';
+  } catch (e) {
+    document.getElementById('tarjetasVisitas').innerHTML = `<p style="color:#f87171;">No se pudieron cargar las visitas: ${esc(e.message)}</p>`;
+  }
+}
+
+/* ---------------- DESCUENTOS ---------------- */
+let DESCUENTOS = [];
+const fmtValorDesc = d => d.tipo === 'porcentaje' ? `${Number(d.valor)}%` : `${Number(d.valor).toFixed(2)} €`;
+
+function msgDescuento(texto, ok) {
+  const el = document.getElementById('dMsg');
+  el.style.color = ok ? '#4ade80' : '#f87171';
+  el.textContent = texto;
+}
+
+function cambiarTipoDescuento() {
+  const pct = document.getElementById('dTipo').value === 'porcentaje';
+  document.getElementById('dValorLabel').textContent = pct ? 'Descuento (%)' : 'Descuento (€)';
+  document.getElementById('dValor').placeholder = pct ? '10' : '5';
+}
+
+async function cargarDescuentos() {
+  try {
+    const d = await apiAdmin('/api/admin/descuentos');
+    DESCUENTOS = d.descuentos || [];
+    pintarDescuentos();
+  } catch (e) {
+    document.getElementById('dLista').innerHTML = `<p style="color:#f87171;">${esc(e.message)}</p>`;
+  }
+}
+
+function pintarDescuentos() {
+  const lista = document.getElementById('dLista');
+  if (!DESCUENTOS.length) {
+    lista.innerHTML = '<p style="color:#888;margin:0;">Todavía no hay códigos. Añade el primero arriba.</p>';
+    return;
+  }
+  lista.innerHTML = `
+    <div style="overflow-x:auto;"><table class="tabla-desc">
+      <thead><tr><th>Código</th><th>Descuento</th><th>Mín. camisetas</th><th>Usos</th><th>Creado</th><th></th></tr></thead>
+      <tbody>${DESCUENTOS.map(d => `
+        <tr class="${d.activo === false ? 'inactivo' : ''}">
+          <td class="codigo">${esc(d.codigo)}</td>
+          <td>${esc(fmtValorDesc(d))}</td>
+          <td>${Number(d.minCamisetas) > 0 ? Number(d.minCamisetas) : 'Sin mínimo'}</td>
+          <td>${Number(d.usos) || 0}</td>
+          <td>${esc(d.creado || '')}</td>
+          <td style="text-align:right;white-space:nowrap;">
+            <button class="btn-pendiente" onclick="alternarDescuento('${esc(d.codigo)}')">${d.activo === false ? 'Activar' : 'Desactivar'}</button>
+            <button class="btn-rojo" onclick="borrarDescuento('${esc(d.codigo)}')">Eliminar</button>
+          </td>
+        </tr>`).join('')}
+      </tbody></table></div>`;
+}
+
+async function crearDescuento() {
+  const codigo = document.getElementById('dCodigo').value.trim();
+  const tipo = document.getElementById('dTipo').value;
+  const valor = parseFloat(String(document.getElementById('dValor').value).replace(',', '.'));
+  const minCamisetas = parseInt(document.getElementById('dMin').value, 10) || 0;
+
+  if (!codigo) return msgDescuento('Escribe el código.');
+  if (!(valor > 0)) return msgDescuento('Indica el descuento (mayor que 0).');
+
+  try {
+    const d = await apiAdmin('/api/admin/descuentos', { method: 'POST', body: JSON.stringify({ codigo, tipo, valor, minCamisetas }) });
+    DESCUENTOS.push(d.descuento);
+    ['dCodigo', 'dValor', 'dMin'].forEach(id => { document.getElementById(id).value = ''; });
+    msgDescuento(`Código ${d.descuento.codigo} creado (${fmtValorDesc(d.descuento)}${d.descuento.minCamisetas > 0 ? ', mínimo ' + d.descuento.minCamisetas + ' camisetas' : ''}).`, true);
+    pintarDescuentos();
+  } catch (e) {
+    msgDescuento(e.message);
+  }
+}
+
+async function alternarDescuento(codigo) {
+  const d = DESCUENTOS.find(x => x.codigo === codigo);
+  if (!d) return;
+  try {
+    const r = await apiAdmin('/api/admin/descuentos/' + encodeURIComponent(codigo), { method: 'PATCH', body: JSON.stringify({ activo: d.activo === false }) });
+    d.activo = r.descuento.activo;
+    pintarDescuentos();
+  } catch (e) { msgDescuento(e.message); }
+}
+
+async function borrarDescuento(codigo) {
+  if (!confirm(`¿Eliminar el código ${codigo}?`)) return;
+  try {
+    await apiAdmin('/api/admin/descuentos/' + encodeURIComponent(codigo), { method: 'DELETE' });
+    DESCUENTOS = DESCUENTOS.filter(x => x.codigo !== codigo);
+    pintarDescuentos();
+  } catch (e) { msgDescuento(e.message); }
 }
 
 async function apiAdmin(ruta, opciones = {}) {
   const resp = await fetch(ruta, {
     ...opciones,
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': CLAVE, ...(opciones.headers || {}) }
+    headers: { 'Content-Type': 'application/json', 'x-admin-user': USUARIO, 'x-admin-key': CLAVE, ...(opciones.headers || {}) }
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok || data.ok === false) throw new Error(data.error || ('Error ' + resp.status));
@@ -878,7 +1109,9 @@ async function borrarSubida(id) {
 
 window.addEventListener('DOMContentLoaded', () => {
   const guardada = sessionStorage.getItem('adminClave');
-  if (guardada) {
+  const usuarioGuardado = sessionStorage.getItem('adminUsuario');
+  if (guardada && usuarioGuardado) {
+    document.getElementById('usuario').value = usuarioGuardado;
     document.getElementById('clave').value = guardada;
     entrar();
   }
