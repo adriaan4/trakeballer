@@ -2606,5 +2606,29 @@ document.querySelectorAll('.overlay').forEach(ov => {
   history.replaceState(null, '', location.pathname + location.hash);
 })();
 
+/* =========================================================
+   CONTADOR DE VISITAS (anónimo): cada vez que alguien abre la web suma 1.
+   No cuenta si en este navegador se ha entrado al panel de admin.
+========================================================= */
+(function contarVisita() {
+  try {
+    if (localStorage.getItem('tbNoContarVisitas') === '1') return;
+
+    let id = localStorage.getItem('tbVisitante');
+    if (!id) {
+      id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'v' + Date.now() + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('tbVisitante', id);
+    }
+
+    const params = new URLSearchParams(location.search);
+    fetch('/api/visita', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, referrer: document.referrer || '', utm: params.get('utm_source') || '' }),
+      keepalive: true
+    }).catch(() => {});
+  } catch (e) { /* el contador nunca debe romper la web */ }
+})();
+
 /* Estado inicial */
 actualizarContadorCarrito();

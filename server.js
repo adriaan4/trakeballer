@@ -2501,7 +2501,7 @@ app.delete('/api/admin/soporte/:id', async (req, res) => {
 
 // ============================================================
 // CONTADOR DE VISITAS
-// - La web llama a POST /api/visita una vez por sesión (visita = alguien entra a la web).
+// - La web llama a POST /api/visita cada vez que alguien abre la web.
 // - "Únicos" = personas distintas ese día (por un identificador anónimo del navegador).
 // - Se guarda por día (hora de España) y de dónde vienen (Instagram, TikTok, Google...).
 // - Con Upstash se guarda en Redis; si no, en visitas.json.
@@ -2589,7 +2589,7 @@ app.post('/api/visita', async (req, res) => {
   try {
     const ua = String(req.get('user-agent') || '');
     if (!ua || ES_BOT.test(ua)) return;
-    if (superaLimite('visita:' + req.ip, 30, 60 * 60 * 1000)) return;
+    if (superaLimite('visita:' + req.ip, 120, 60 * 60 * 1000)) return; // máx. 120 por hora y conexión (evita trampas)
 
     const idVisitante = String((req.body && req.body.id) || '').replace(/[^\w-]/g, '').slice(0, 64);
     const origen = origenVisita(req.body && req.body.referrer, req.body && req.body.utm);
