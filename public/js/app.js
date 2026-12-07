@@ -509,6 +509,25 @@ function limitarNumeroTelefono(id) {
 const PRECIO_ACTUAL = 22.99;
 const PRECIO_RETRO = 27.99;
 
+/* PRECIO ANTERIOR (rebaja): se enseña tachado al lado del precio actual.
+   Solo es legal si de verdad las vendiste a ese precio: el "antes" tiene que ser
+   el precio más bajo que cobraste en los 30 días anteriores a bajarlo.
+   A partir de REBAJA_HASTA deja de enseñarse solo (cámbialo o pon '' para quitarlo ya). */
+const PRECIO_ANTES_ACTUAL = 29.99;
+const PRECIO_ANTES_RETRO = 34.99;
+const REBAJA_HASTA = '2027-01-31';
+
+function rebajaActiva() {
+  return !!REBAJA_HASTA && Date.now() <= Date.parse(REBAJA_HASTA + 'T23:59:59');
+}
+
+function precioAntes(precio) {
+  if (!rebajaActiva()) return null;
+  if (precio === PRECIO_ACTUAL) return PRECIO_ANTES_ACTUAL;
+  if (precio === PRECIO_RETRO) return PRECIO_ANTES_RETRO;
+  return null;
+}
+
 /* =========================================================
    OFERTAS POR CANTIDAD
    Precio de lote por nº de camisetas del MISMO tipo (normal/retro).
@@ -1254,9 +1273,20 @@ function gridEscudos(body, equipos, categoria) {
     // Si el equipo aún no tiene escudo, se muestra un escudo vacío con sus iniciales.
     const s = escudoSrc(t), n = camisetasDe(t).length;
     const img = s ? `<img src="${s}" alt="Escudo de ${t.nombre}" loading="lazy">` : svgEscudoVacio(t);
-    return itemEscudo(img, t.nombre, n ? `${n} camiseta${n > 1 ? 's' : ''}` : 'Próximamente');
+    return itemEscudo(img, t.nombre + etiquetaCompeticion(t.nombre), n ? `${n} camiseta${n > 1 ? 's' : ''}` : 'Próximamente');
   }).join('') + '</div>';
   body.querySelectorAll('.escudo-item').forEach((b, i) => b.addEventListener('click', () => abrirCamisetasEquipo(equipos[i], categoria)));
+}
+
+function precioCamisetaHTML(nombre, precio) {
+  const antes = precioAntes(precio);
+  const enCompeticion = competicionesDe(nombre).length > 0;
+  const final = enCompeticion ? precioConDescuentoCompeticion(precio) : precio;
+  if (!antes && !enCompeticion) return `${precio.toFixed(2)} €`;
+  const tachado = antes || precio;
+  return `<s style="opacity:.6">${tachado.toFixed(2)} €</s> <b style="color:#e11d48">${final.toFixed(2)} €</b>`
+    + (antes ? ` <span class="tb-rebaja">-${Math.round((1 - final / antes) * 100)}%</span>` : '')
+    + (enCompeticion ? ' ' + etiquetaCompeticion(nombre) : '');
 }
 
 function abrirCamisetasEquipo(t, categoria) {
@@ -1266,7 +1296,7 @@ function abrirCamisetasEquipo(t, categoria) {
     body.innerHTML = '<div class="vista__grid vista__grid--camis">' + lista.map(c => `
       <button type="button" class="camiseta-item">
         <span class="camiseta-item__img"><img src="${c.img}" alt="${c.nombre}" loading="lazy"></span>
-        <strong>${c.nombre}</strong><small>${c.retro ? PRECIO_RETRO : PRECIO_ACTUAL} €</small>
+        <strong>${c.nombre}</strong><small>${precioCamisetaHTML(c.nombre, c.retro ? PRECIO_RETRO : PRECIO_ACTUAL)}</small>
       </button>`).join('') + '</div>';
     body.querySelectorAll('.camiseta-item').forEach((b, i) => b.addEventListener('click', () => comprarCamiseta(t, categoria, lista[i], i)));
   });
@@ -1595,12 +1625,22 @@ function actualizarPrecioModal() {
   const precioUnidad = calcularPrecioUnidad();
   const precioConOferta = calcularPrecioPorTipo(cantidad, tipoActivo);
 
-  document.getElementById('prodPrecioTotal').textContent = precioConOferta.toFixed(2) + ' €';
+  const compes = productoActivo ? competicionesDe(productoActivo.nombre) : [];
+  const precioFinal = compes.length ? precioConDescuentoCompeticion(precioConOferta) : precioConOferta;
+  document.getElementById('prodPrecioTotal').textContent = precioFinal.toFixed(2) + ' €';
+  let texto;
+  const antesUnidad = precioAntes(precioUnidad);
   if (precioConOferta < precioUnidad * cantidad) {
-    document.getElementById('prodPrecioUnidad').textContent = `(oferta por cantidad aplicada, antes ${(precioUnidad * cantidad).toFixed(2)} €)`;
+    texto = `(oferta por cantidad aplicada, antes ${((antesUnidad || precioUnidad) * cantidad).toFixed(2)} €)`;
+  } else if (antesUnidad) {
+    texto = `(${precioUnidad.toFixed(2)} €/ud · antes ${antesUnidad.toFixed(2)} €)`;
   } else {
-    document.getElementById('prodPrecioUnidad').textContent = `(${precioUnidad.toFixed(2)} €/ud)`;
+    texto = `(${precioUnidad.toFixed(2)} €/ud)`;
   }
+  if (compes.length) {
+    texto += ` · 🔥 -${Number(COMPETICIONES.porcentaje)}% por seguir vivo en ${compes.join(', ')}`;
+  }
+  document.getElementById('prodPrecioUnidad').textContent = texto;
 }
 
 function limitarDorsal(e) {
@@ -1687,6 +1727,62 @@ const MIN_CAMISETAS_PEDIDO = 1;
 
 function contarCamisetas(items) {
   return items.reduce((s, it) => s + (Number(it.cantidad) || 0), 0);
+}
+
+/* =========================================================
+   DESCUENTO AUTOMÁTICO: EQUIPOS QUE SIGUEN VIVOS EN COMPETICIONES
+   (Champions, Europa League, Conference, Copa del Rey...).
+   La lista la da el servidor (/api/competiciones). La forma de comparar
+   nombres es la misma que en server.js: si cambias una, cambia la otra.
+========================================================= */
+let COMPETICIONES = { activo: false, porcentaje: 0, competiciones: [] };
+const PALABRAS_VACIAS_EQUIPO = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'the']);
+
+function tokensEquipo(texto) {
+  return String(texto || '')
+    .replace(/[øØ]/g, 'o').replace(/[æÆ]/g, 'ae').replace(/ß/g, 'ss').replace(/[łŁ]/g, 'l').replace(/[đĐ]/g, 'd').replace(/ı/g, 'i')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    .split(' ').filter(t => t && !PALABRAS_VACIAS_EQUIPO.has(t));
+}
+
+function equipoEnLista(nombreCamiseta, equipos) {
+  const palabras = new Set(tokensEquipo(nombreCamiseta));
+  return (equipos || []).some(entrada => String(entrada).split('/').some(alt => {
+    const t = tokensEquipo(alt);
+    return t.length > 0 && t.every(x => palabras.has(x));
+  }));
+}
+
+// Devuelve los nombres de las competiciones en las que sigue vivo el equipo de esta camiseta
+function competicionesDe(nombreCamiseta) {
+  if (!COMPETICIONES.activo || !(Number(COMPETICIONES.porcentaje) > 0)) return [];
+  return (COMPETICIONES.competiciones || [])
+    .filter(c => equipoEnLista(nombreCamiseta, c.equipos))
+    .map(c => c.nombre);
+}
+
+function precioConDescuentoCompeticion(precio) {
+  return Math.round(precio * (100 - (Number(COMPETICIONES.porcentaje) || 0))) / 100;
+}
+
+// Importe a descontar: el % sobre la parte del subtotal de camisetas de equipos en competición
+function calcularDescuentoCompeticion(items, subtotal) {
+  let total = 0, conDescuento = 0;
+  items.forEach(it => {
+    const n = Math.max(0, Math.floor(Number(it.cantidad) || 0));
+    total += n;
+    if (competicionesDe(it.equipo).length) conDescuento += n;
+  });
+  if (!total || !conDescuento) return 0;
+  // Mismo cálculo y redondeo que el servidor (redondear2)
+  return Math.round((subtotal * (conDescuento / total) * (Number(COMPETICIONES.porcentaje) || 0) / 100) * 100) / 100;
+}
+
+function etiquetaCompeticion(nombreCamiseta) {
+  const lista = competicionesDe(nombreCamiseta);
+  if (!lista.length) return '';
+  return `<span class="tb-compe" title="Sigue vivo en: ${lista.join(', ')}">🔥 -${Number(COMPETICIONES.porcentaje)}%</span>`;
 }
 
 /* Recargo por pedido pequeño: 1 camiseta = 5 €, 2 camisetas = 2 €, 3 o más = sin recargo.
@@ -1853,7 +1949,15 @@ function renderCarrito() {
     filaDescuento.style.display = 'none';
   }
 
-  const importeCupon = cuponCarrito ? cuponCarrito.importe(subtotal) : 0;
+  const dCompe = calcularDescuentoCompeticion(carrito, subtotal);
+  const filaCompe = document.getElementById('resCompeWrap');
+  if (filaCompe) {
+    filaCompe.style.display = dCompe > 0 ? '' : 'none';
+    document.getElementById('resCompeLabel').textContent = `Equipos en competición (-${Number(COMPETICIONES.porcentaje)}%)`;
+    document.getElementById('resCompe').textContent = '-' + dCompe.toFixed(2) + ' €';
+  }
+
+  const importeCupon = cuponCarrito ? cuponCarrito.importe(subtotal - dCompe) : 0;
   const filaCupon = document.getElementById('resCuponWrap');
   if (importeCupon > 0) {
     filaCupon.style.display = '';
@@ -1867,7 +1971,7 @@ function renderCarrito() {
   document.getElementById('resEnvio').textContent = envio > 0 ? envio.toFixed(2) + ' €' : 'Gratis';
   const recargo = calcularRecargo(carrito);
   pintarRecargo('resRecargoWrap', 'resRecargo', recargo);
-  document.getElementById('resTotal').textContent = (subtotal - importeCupon + envio + recargo).toFixed(2) + ' €';
+  document.getElementById('resTotal').textContent = (subtotal - dCompe - importeCupon + envio + recargo).toFixed(2) + ' €';
 
   actualizarContadorCarrito();
 }
@@ -1887,6 +1991,9 @@ function mensajePedidoEnviado(data) {
     const partes = [];
     if (r.descuentoCantidad > 0.004) {
       partes.push(`oferta por cantidad -${Number(r.descuentoCantidad).toFixed(2)} €`);
+    }
+    if (r.descuentoCompeticion > 0) {
+      partes.push(`equipos en competición -${Number(r.descuentoCompeticion).toFixed(2)} €`);
     }
     if (r.descuentoCodigo) {
       const dc = r.descuentoCodigo;
@@ -2004,9 +2111,10 @@ document.getElementById('formEnvio').addEventListener('submit', async (e) => {
 
   const subtotal = calcularSubtotalConOfertas(carrito);
   const envio = calcularEnvio(carrito);
-  const importeCupon = cuponCarrito ? cuponCarrito.importe(subtotal) : 0;
+  const dCompe = calcularDescuentoCompeticion(carrito, subtotal);
+  const importeCupon = cuponCarrito ? cuponCarrito.importe(subtotal - dCompe) : 0;
   const recargo = calcularRecargo(carrito);
-  const total = Math.round((subtotal - importeCupon + envio + recargo) * 100) / 100;
+  const total = Math.round((subtotal - dCompe - importeCupon + envio + recargo) * 100) / 100;
 
   const prefijoTelefono = document.getElementById('clienteTelefonoPrefijo').value;
   const numeroTelefono = document.getElementById('clienteTelefono').value.trim();
@@ -2125,7 +2233,10 @@ cuponCarrito = crearGestorCupon({
   inputId: 'cuponCarritoInput',
   btnId: 'cuponCarritoBtn',
   estadoId: 'cuponCarritoEstado',
-  getSubtotal: () => calcularSubtotalConOfertas(carrito),
+  getSubtotal: () => {
+    const s = calcularSubtotalConOfertas(carrito);
+    return s - calcularDescuentoCompeticion(carrito, s);
+  },
   getUnidades: () => contarCamisetas(carrito),
   onChange: renderCarrito
 });
@@ -2628,6 +2739,103 @@ document.querySelectorAll('.overlay').forEach(ov => {
       keepalive: true
     }).catch(() => {});
   } catch (e) { /* el contador nunca debe romper la web */ }
+})();
+
+/* =========================================================
+   COMPETICIONES: carga, pantalla "En competición" y banner
+========================================================= */
+(function estilosCompeticion() {
+  const css = document.createElement('style');
+  css.textContent = `
+    .tb-compe{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#e11d48;color:#fff;font-size:.72em;font-weight:800;vertical-align:middle;white-space:nowrap}
+    .tb-promo{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 18px;padding:14px 16px;border-radius:14px;background:linear-gradient(90deg,#e11d48,#f97316);color:#fff;box-shadow:0 8px 24px rgba(225,29,72,.25)}
+    .tb-promo strong{font-size:1.05rem}.tb-promo small{display:block;opacity:.92}
+    .tb-promo__btns{display:flex;gap:8px;flex-wrap:wrap}
+    .tb-promo button{border:none;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer}
+    .tb-promo .tb-ver{background:#fff;color:#e11d48}.tb-promo .tb-share{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5)}
+    .tb-compe-titulo{margin:18px 4px 8px;font-size:1.05rem}
+    .tb-rebaja{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:6px;background:#111;color:#fff;font-size:.72em;font-weight:800;vertical-align:middle}`;
+  document.head.appendChild(css);
+})();
+
+function equiposCatalogoEn(competicion) {
+  const lista = [];
+  LIGAS.forEach(l => l.equipos.forEach(t => {
+    if (equipoEnLista(t.nombre, competicion.equipos)) lista.push({ t, liga: l.nombre });
+  }));
+  return lista;
+}
+
+function abrirCompeticiones() {
+  abrirVista(`🔥 En competición -${Number(COMPETICIONES.porcentaje)}%`, body => {
+    const bloques = (COMPETICIONES.competiciones || []).map(c => ({ c, equipos: equiposCatalogoEn(c) })).filter(b => b.equipos.length);
+    if (!bloques.length) { body.innerHTML = '<p class="catalogo-vacio">Ahora mismo no hay equipos con descuento.</p>'; return; }
+    const todos = [];
+    body.innerHTML = `<p style="margin:4px 4px 0;opacity:.85">Camisetas de los equipos que siguen vivos, con un ${Number(COMPETICIONES.porcentaje)}% de descuento aplicado automáticamente en el carrito. La lista se actualiza cada jornada.</p>`
+      + bloques.map(b => `<h3 class="tb-compe-titulo">${b.c.nombre}${b.c.fase ? ` · <small style="opacity:.7">${b.c.fase}</small>` : ''}</h3>
+        <div class="vista__grid">${b.equipos.map(({ t, liga }) => {
+          todos.push({ t, liga });
+          const s = escudoSrc(t), n = camisetasDe(t).length;
+          const img = s ? `<img src="${s}" alt="Escudo de ${t.nombre}" loading="lazy">` : svgEscudoVacio(t);
+          return itemEscudo(img, t.nombre, n ? `${n} camiseta${n > 1 ? 's' : ''}` : 'Próximamente');
+        }).join('')}</div>`).join('');
+    body.querySelectorAll('.escudo-item').forEach((btn, i) => btn.addEventListener('click', () => abrirCamisetasEquipo(todos[i].t, todos[i].liga)));
+  });
+}
+
+function compartirWeb() {
+  const texto = `🔥 Camisetas de fútbol con un ${Number(COMPETICIONES.porcentaje)}% de descuento en los equipos que siguen vivos en Champions, Europa League, Conference y Copa del Rey. Mira:`;
+  const url = location.origin + '/?utm_source=compartir';
+  if (navigator.share) {
+    navigator.share({ title: 'Trakeballer', text: texto, url }).catch(() => {});
+  } else {
+    window.open('https://wa.me/?text=' + encodeURIComponent(texto + ' ' + url), '_blank', 'noopener');
+  }
+}
+
+function pintarBannerCompeticiones() {
+  const hub = document.querySelector('.hub');
+  if (!hub) return;
+  let banner = document.getElementById('tbPromoCompe');
+  const hayAlguno = (COMPETICIONES.competiciones || []).some(c => equiposCatalogoEn(c).length);
+  if (!COMPETICIONES.activo || !(Number(COMPETICIONES.porcentaje) > 0) || !hayAlguno) {
+    if (banner) banner.remove();
+    return;
+  }
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'tbPromoCompe';
+    banner.className = 'tb-promo';
+    hub.parentNode.insertBefore(banner, hub);
+  }
+  const nombres = (COMPETICIONES.competiciones || []).map(c => c.nombre).join(', ');
+  banner.innerHTML = `<div><strong>🔥 -${Number(COMPETICIONES.porcentaje)}% en los equipos que siguen vivos</strong><small>${nombres}. Se aplica solo al añadirla al carrito.</small></div>
+    <div class="tb-promo__btns"><button type="button" class="tb-ver">Ver equipos</button><button type="button" class="tb-share">Compartir</button></div>`;
+  banner.querySelector('.tb-ver').addEventListener('click', abrirCompeticiones);
+  banner.querySelector('.tb-share').addEventListener('click', compartirWeb);
+}
+
+function cargarCompeticionesWeb() {
+  fetch('/api/competiciones')
+    .then(r => r.json())
+    .then(d => {
+      if (!d || !d.ok) return;
+      COMPETICIONES = { activo: !!d.activo, porcentaje: Number(d.porcentaje) || 0, competiciones: d.competiciones || [] };
+      pintarBannerCompeticiones();
+      renderCarrito();
+      if (pilaVistas.length) pintarVista();
+    })
+    .catch(() => { /* sin descuentos si el servidor no responde */ });
+}
+cargarCompeticionesWeb();
+
+// Botones Actual / Retro de la ficha: enseñan también el precio de antes
+(function preciosAntesEnBotones() {
+  if (!rebajaActiva()) return;
+  const b = document.querySelector('#prodTipo button[data-tipo="actual"]');
+  const r = document.querySelector('#prodTipo button[data-tipo="retro"]');
+  if (b) b.innerHTML = `Actual · <s style="opacity:.6">${PRECIO_ANTES_ACTUAL.toFixed(2).replace('.', ',')}€</s> ${PRECIO_ACTUAL.toFixed(2).replace('.', ',')}€`;
+  if (r) r.innerHTML = `Retro · <s style="opacity:.6">${PRECIO_ANTES_RETRO.toFixed(2).replace('.', ',')}€</s> ${PRECIO_RETRO.toFixed(2).replace('.', ',')}€`;
 })();
 
 /* Estado inicial */

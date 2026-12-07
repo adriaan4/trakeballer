@@ -446,6 +446,7 @@ function resumenPedido(pedido) {
     subtotalSinDescuentos: typeof pedido.subtotalSinDescuentos === 'number' ? pedido.subtotalSinDescuentos : null,
     descuentoCantidad: Number(pedido.descuentoCantidad) || 0,
     descuentoCodigo: pedido.descuentoCodigo || null,
+    descuentoCompeticion: pedido.descuentoCompeticion ? Number(pedido.descuentoCompeticion.importe) || 0 : 0,
     envio: typeof pedido.envio === 'number' ? pedido.envio : null,
     recargo: Number(pedido.recargo) || 0,
     total: Number(pedido.total) || 0
@@ -462,7 +463,8 @@ function lineasTotalesTexto(pedido) {
     typeof pedido.subtotal === 'number' ? pedido.subtotal.toFixed(2) : null;
   const envio = typeof pedido.envio === 'number' ? pedido.envio : null;
   const dCantidad = Number(pedido.descuentoCantidad) || 0;
-  const hayDescuentos = dCantidad > 0.004 || !!pedido.descuentoCodigo;
+  const dCompe = pedido.descuentoCompeticion ? Number(pedido.descuentoCompeticion.importe) || 0 : 0;
+  const hayDescuentos = dCantidad > 0.004 || !!pedido.descuentoCodigo || dCompe > 0;
 
   let texto = '';
 
@@ -474,6 +476,10 @@ function lineasTotalesTexto(pedido) {
 
   if (dCantidad > 0.004) {
     texto += `Descuento por oferta de cantidad: -${dCantidad.toFixed(2)}€\n`;
+  }
+
+  if (dCompe > 0) {
+    texto += `Descuento equipos en competición (-${Number(pedido.descuentoCompeticion.porcentaje) || 0}%): -${dCompe.toFixed(2)}€\n`;
   }
 
   if (pedido.descuentoCodigo) {
@@ -961,7 +967,8 @@ function crearHTMLProductos(pedido) {
 
 function bloqueTotalesHTML(pedido) {
   const dCantidad = Number(pedido.descuentoCantidad) || 0;
-  const hayDescuentos = dCantidad > 0.004 || !!pedido.descuentoCodigo;
+  const dCompe = pedido.descuentoCompeticion ? Number(pedido.descuentoCompeticion.importe) || 0 : 0;
+  const hayDescuentos = dCantidad > 0.004 || !!pedido.descuentoCodigo || dCompe > 0;
   const verde = 'color:#1a7f37;';
   let html = '';
 
@@ -973,6 +980,10 @@ function bloqueTotalesHTML(pedido) {
 
   if (dCantidad > 0.004) {
     html += `<p style="${verde}"><strong>Descuento por oferta de cantidad:</strong> -${dCantidad.toFixed(2)}€</p>`;
+  }
+
+  if (dCompe > 0) {
+    html += `<p style="${verde}"><strong>Descuento equipos en competición (-${Number(pedido.descuentoCompeticion.porcentaje) || 0}%):</strong> -${dCompe.toFixed(2)}€</p>`;
   }
 
   if (pedido.descuentoCodigo) {
@@ -1230,7 +1241,122 @@ function precioPorTipoServidor(cantidad, esRetro) {
   return costes[cantidad];
 }
 
-// Devuelve { subtotal (ya con ofertas por cantidad), envio (null en amigo invisible), recargo }
+// ============================================================
+// DESCUENTO AUTOMÁTICO: EQUIPOS QUE SIGUEN VIVOS EN COMPETICIONES
+// - La lista base está en competiciones.json (raíz del proyecto). Se actualiza
+//   sola cada semana (tarea programada que edita ese archivo en GitHub).
+// - Desde el panel /admin (pestaña Competiciones) se puede editar a mano; manda
+//   la versión con la fecha "actualizado" más reciente.
+// - La misma lógica de nombres está en public/js/app.js (equipoEnCompeticion).
+// ============================================================
+
+const COMPETICIONES_FILE = path.join(__dirname, 'competiciones.json');
+const COMPETICIONES_PANEL_FILE = path.join(DATA_DIR, 'competiciones-panel.json');
+const REDIS_COMPETICIONES = 'trakeballer:competiciones'; // string JSON (versión editada en el panel)
+let COMPETICIONES = { activo: false, porcentaje: 0, competiciones: [] };
+
+const PALABRAS_VACIAS_EQUIPO = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'the']);
+function tokensEquipo(texto) {
+  return String(texto || '')
+    .replace(/[øØ]/g, 'o').replace(/[æÆ]/g, 'ae').replace(/ß/g, 'ss').replace(/[łŁ]/g, 'l').replace(/[đĐ]/g, 'd').replace(/ı/g, 'i')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    .split(' ').filter(t => t && !PALABRAS_VACIAS_EQUIPO.has(t));
+}
+
+// ¿El nombre de esta camiseta es de alguno de los equipos de la lista?
+// Cada entrada puede tener varios nombres separados por "/" (ej: "PSG / Paris Saint-Germain").
+function equipoEnLista(nombreCamiseta, equipos) {
+  const palabras = new Set(tokensEquipo(nombreCamiseta));
+  return (equipos || []).some(entrada => String(entrada).split('/').some(alt => {
+    const t = tokensEquipo(alt);
+    return t.length > 0 && t.every(x => palabras.has(x));
+  }));
+}
+
+function competicionesDeCamiseta(nombreCamiseta, config = COMPETICIONES) {
+  if (!config || !config.activo || !(Number(config.porcentaje) > 0)) return [];
+  return (config.competiciones || [])
+    .filter(c => equipoEnLista(nombreCamiseta, c.equipos))
+    .map(c => c.nombre);
+}
+
+function validarConfigCompeticiones(datos) {
+  if (!datos || typeof datos !== 'object' || !Array.isArray(datos.competiciones)) return null;
+  const porcentaje = Math.min(90, Math.max(0, Number(datos.porcentaje) || 0));
+  return {
+    activo: datos.activo !== false,
+    porcentaje,
+    actualizado: String(datos.actualizado || ''),
+    origen: String(datos.origen || ''),
+    competiciones: datos.competiciones.slice(0, 20).map(c => ({
+      id: String(c.id || '').slice(0, 40),
+      nombre: String(c.nombre || '').slice(0, 60),
+      fase: String(c.fase || '').slice(0, 80),
+      equipos: (Array.isArray(c.equipos) ? c.equipos : [])
+        .map(e => String(e).trim().slice(0, 80)).filter(Boolean).slice(0, 80)
+    }))
+  };
+}
+
+async function leerCompeticionesPanel() {
+  try {
+    if (USA_REDIS) {
+      const txt = await redis(['GET', REDIS_COMPETICIONES]);
+      return txt ? validarConfigCompeticiones(JSON.parse(txt)) : null;
+    }
+    return validarConfigCompeticiones(leerJSONObjeto(COMPETICIONES_PANEL_FILE));
+  } catch (error) {
+    console.error('[competiciones] No se pudo leer la versión del panel:', error.message);
+    return null;
+  }
+}
+
+// Carga la configuración vigente: la más reciente entre el archivo y la del panel
+async function cargarCompeticiones() {
+  let archivo = null;
+  try {
+    archivo = validarConfigCompeticiones(JSON.parse(fs.readFileSync(COMPETICIONES_FILE, 'utf8')));
+  } catch (error) {
+    console.error('[competiciones] No se pudo leer competiciones.json:', error.message);
+  }
+  const panel = await leerCompeticionesPanel();
+  const fecha = c => Date.parse(c && c.actualizado) || 0;
+  const elegida = (panel && (!archivo || fecha(panel) >= fecha(archivo))) ? panel : archivo;
+  if (elegida) COMPETICIONES = elegida;
+  return COMPETICIONES;
+}
+
+cargarCompeticiones()
+  .then(c => console.log(`[competiciones] Descuento ${c.activo ? 'ACTIVO' : 'desactivado'} (${c.porcentaje}%) · ${c.competiciones.map(x => `${x.nombre}: ${x.equipos.length}`).join(' · ')}`))
+  .catch(() => {});
+setInterval(() => { cargarCompeticiones().catch(() => {}); }, 5 * 60 * 1000).unref();
+
+// Importe del descuento por competiciones: el % sobre la parte del subtotal
+// que corresponde a camisetas de equipos en competición.
+function calcularDescuentoCompeticion(items, subtotal) {
+  let total = 0, conDescuento = 0;
+  const equipos = new Set();
+  items.forEach(item => {
+    const p = normalizarProducto(item);
+    const n = Math.max(0, Math.floor(p.cantidad));
+    total += n;
+    if (competicionesDeCamiseta(p.nombre).length) {
+      conDescuento += n;
+      equipos.add(p.nombre);
+    }
+  });
+  if (!total || !conDescuento) return { importe: 0, unidades: 0 };
+  const porcentaje = Number(COMPETICIONES.porcentaje) || 0;
+  return {
+    importe: redondear2(subtotal * (conDescuento / total) * porcentaje / 100),
+    porcentaje,
+    unidades: conDescuento,
+    camisetas: [...equipos].slice(0, 30)
+  };
+}
+
+// Devuelve { subtotal (ya con ofertas por cantidad), envio (null en amigo invisible), recargo, competicion }
 function calcularImportesServidor(pedido) {
   const unidades = { actual: 0, retro: 0 };
   obtenerItems(pedido).forEach(item => {
@@ -1243,7 +1369,10 @@ function calcularImportesServidor(pedido) {
   const envio = pedido.tipo === 'amigo-invisible'
     ? null
     : (total > 0 && total < ENVIO_UNIDADES_GRATIS ? ENVIO_COSTE : 0);
-  return { subtotal, envio, recargo: calcularRecargo(total), unidades: total };
+  const competicion = pedido.tipo === 'amigo-invisible'
+    ? { importe: 0, unidades: 0 }
+    : calcularDescuentoCompeticion(obtenerItems(pedido), subtotal);
+  return { subtotal, envio, recargo: calcularRecargo(total), competicion, unidades: total };
 }
 
 // ============================================================
@@ -1453,7 +1582,7 @@ app.post('/api/pedido', async (req, res) => {
     }
 
     // Campos que solo puede poner el servidor (nunca se aceptan de la web)
-    ['pagado', 'estadoPago', 'pagadoEn', 'stripeSesion', 'importePagado', 'noGuardadoEnPanel', 'listo', 'recargo']
+    ['pagado', 'estadoPago', 'pagadoEn', 'stripeSesion', 'importePagado', 'noGuardadoEnPanel', 'listo', 'recargo', 'descuentoCompeticion']
       .forEach(campo => { delete pedido[campo]; });
 
     if (unidadesPedido > MAX_CAMISETAS_PEDIDO) {
@@ -1476,7 +1605,10 @@ app.post('/api/pedido', async (req, res) => {
     if (importes.envio === null) delete pedido.envio;
     else pedido.envio = importes.envio;
     pedido.recargo = importes.recargo;
-    pedido.total = redondear2(importes.subtotal + (importes.envio || 0) + importes.recargo);
+    if (importes.competicion.importe > 0) pedido.descuentoCompeticion = importes.competicion;
+    else delete pedido.descuentoCompeticion;
+    const dCompeticion = importes.competicion.importe || 0;
+    pedido.total = redondear2(importes.subtotal - dCompeticion + (importes.envio || 0) + importes.recargo);
 
     // Identificador que genera la web en cada envío: si la web reintenta por un corte de
     // conexión, el pedido NO se duplica (se devuelve el que ya estaba guardado).
@@ -1514,12 +1646,14 @@ app.post('/api/pedido', async (req, res) => {
         return res.status(400).json({ ok: false, error: textoMinimoCodigo(descuentoUsado, unidadesPedido) + ' Quita el código o añade más camisetas.' });
       }
 
-      const base = typeof pedido.subtotal === 'number' ? pedido.subtotal : Number(pedido.total) || 0;
+      const subtotalArticulos = typeof pedido.subtotal === 'number' ? pedido.subtotal : Number(pedido.total) || 0;
+      // El código se aplica sobre el precio que queda tras el descuento de competiciones
+      const base = redondear2(subtotalArticulos - (pedido.descuentoCompeticion ? Number(pedido.descuentoCompeticion.importe) || 0 : 0));
       const importe = calcularImporteDescuento(descuentoUsado, base);
       const envio = typeof pedido.envio === 'number' ? pedido.envio : 0;
 
       pedido.codigoDescuento = descuentoUsado.codigo;
-      pedido.subtotal = base;
+      pedido.subtotal = subtotalArticulos;
       pedido.descuentoCodigo = {
         codigo: descuentoUsado.codigo,
         tipo: descuentoUsado.tipo,
@@ -2599,6 +2733,34 @@ app.post('/api/visita', async (req, res) => {
   }
 });
 
+// ---------------- Competiciones (descuento automático) ----------------
+// Público: la web lo pide para marcar las camisetas con descuento
+app.get('/api/competiciones', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json({ ok: true, ...COMPETICIONES });
+});
+
+app.get('/api/admin/competiciones', async (req, res) => {
+  if (!comprobarAdmin(req, res)) return;
+  const actual = await cargarCompeticiones();
+  res.json({ ok: true, ...actual, almacenamientoPersistente: USA_REDIS || ALMACENAMIENTO_PERSISTENTE });
+});
+
+app.post('/api/admin/competiciones', async (req, res) => {
+  if (!comprobarAdmin(req, res)) return;
+  const nueva = validarConfigCompeticiones({ ...req.body, actualizado: new Date().toISOString(), origen: 'panel' });
+  if (!nueva) return res.status(400).json({ ok: false, error: 'Datos no válidos.' });
+  try {
+    if (USA_REDIS) await redis(['SET', REDIS_COMPETICIONES, JSON.stringify(nueva)]);
+    else fs.writeFileSync(COMPETICIONES_PANEL_FILE, JSON.stringify(nueva, null, 2));
+    COMPETICIONES = nueva;
+    res.json({ ok: true, ...nueva });
+  } catch (error) {
+    console.error('[competiciones] No se pudo guardar:', error);
+    res.status(500).json({ ok: false, error: 'No se pudo guardar.' });
+  }
+});
+
 app.get('/api/admin/visitas', async (req, res) => {
   if (!comprobarAdmin(req, res)) return;
   try {
@@ -2638,6 +2800,19 @@ app.get('/api/admin/visitas', async (req, res) => {
     console.error('[visitas] Error leyendo visitas:', error);
     res.status(500).json({ ok: false, error: 'No se pudieron leer las visitas.' });
   }
+});
+
+// ---------------- SEO: robots.txt y sitemap.xml ----------------
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /trake_admin.html\nDisallow: /admin-descuentos.html\nDisallow: /api/\n\nSitemap: ${urlWeb()}/sitemap.xml\n`);
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const hoy = new Date().toISOString().slice(0, 10);
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${urlWeb()}/</loc><lastmod>${hoy}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
+</urlset>`);
 });
 
 // Panel de administración (todo en uno): /admin

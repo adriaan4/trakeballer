@@ -145,6 +145,7 @@
     <button id="tabBtnCamisetas" onclick="verTab('camisetas')">👕 Subir camisetas</button>
     <button id="tabBtnMensajes" onclick="verTab('mensajes')">💬 Mensajes<span id="badgeMensajes" class="tab-badge" style="display:none;"></span></button>
     <button id="tabBtnDescuentos" onclick="verTab('descuentos')">🏷️ Descuentos</button>
+    <button id="tabBtnCompeticiones" onclick="verTab('competiciones')">🔥 Competiciones</button>
   </div>
 
   <div id="tabResumen">
@@ -190,6 +191,21 @@
         <div style="padding:30px;color:#888;text-align:center;">Elige una conversación de la lista.</div>
       </div>
     </div>
+  </div>
+
+  <div id="tabCompeticiones" style="display:none;">
+    <h1>Descuento por equipos en competición</h1>
+    <p class="nota-panel" style="margin:-6px 0 14px;">Las camisetas de estos equipos llevan el descuento automáticamente en la web y en el carrito. La lista se actualiza sola cada semana; aquí puedes corregirla a mano cuando quieras (un equipo por línea; varios nombres del mismo equipo separados con <code>/</code>).</p>
+    <div class="caja-panel">
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer;"><input type="checkbox" id="cActivo" style="width:auto;margin:0;"> <strong>Descuento activado</strong></label>
+        <label style="display:flex;gap:8px;align-items:center;">Porcentaje <input type="number" id="cPorcentaje" min="0" max="90" step="1" style="width:80px;margin:0;"> %</label>
+        <span id="cActualizado" class="nota-panel" style="margin:0;"></span>
+      </div>
+    </div>
+    <div id="cLista"><p style="color:#888;">Cargando…</p></div>
+    <button class="btn-listo" onclick="guardarCompeticiones()">💾 Guardar cambios</button>
+    <span id="cMsg" style="font-size:0.88rem;margin-left:10px;"></span>
   </div>
 
   <div id="tabDescuentos" style="display:none;">
@@ -356,12 +372,14 @@ function desgloseHTML(p) {
     ? p.descuentoCantidad
     : (typeof p.subtotal === 'number' ? Math.max(0, sinDesc - p.subtotal) : 0);
   const dc = p.descuentoCodigo;
-  const hay = dCantidad > 0.004 || !!dc;
+  const dCompe = p.descuentoCompeticion ? Number(p.descuentoCompeticion.importe) || 0 : 0;
+  const hay = dCantidad > 0.004 || !!dc || dCompe > 0;
 
   let h = '';
   if (hay) h += `<p>Artículos (sin descuentos): ${sinDesc.toFixed(2)}€</p>`;
   else if (typeof p.subtotal === 'number') h += `<p>Subtotal: ${p.subtotal.toFixed(2)}€</p>`;
   if (dCantidad > 0.004) h += `<p style="color:#4ade80;">🏷️ Descuento por oferta de cantidad: -${dCantidad.toFixed(2)}€</p>`;
+  if (dCompe > 0) h += `<p style="color:#4ade80;">🔥 Descuento equipos en competición (-${Number(p.descuentoCompeticion.porcentaje) || 0}%): -${dCompe.toFixed(2)}€</p>`;
   if (dc) {
     const valor = dc.tipo === 'porcentaje' ? '-' + Number(dc.valor) + '%' : '-' + Number(dc.valor).toFixed(2) + '€';
     h += `<p style="color:#4ade80;">🏷️ Código <strong>${esc(dc.codigo)}</strong> (${valor}): -${Number(dc.importe).toFixed(2)}€</p>`;
@@ -644,7 +662,7 @@ const fmtPrecio = n => Number(n).toFixed(2).replace('.', ',') + ' €';
 const normTxt = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const slugEquipo = t => 'adm-' + normTxt(t).replace(/ /g, '-');
 
-const TABS = ['resumen', 'pedidos', 'camisetas', 'mensajes', 'descuentos'];
+const TABS = ['resumen', 'pedidos', 'camisetas', 'mensajes', 'descuentos', 'competiciones'];
 
 function verTab(t) {
   TABS.forEach(nombre => {
@@ -657,6 +675,56 @@ function verTab(t) {
   if (t === 'camisetas' && !CAMIS_CARGADAS) iniciarCamisetas();
   if (t === 'mensajes') cargarConversaciones();
   if (t === 'descuentos') cargarDescuentos();
+  if (t === 'competiciones') cargarCompeticionesPanel();
+}
+
+/* ---------------- COMPETICIONES ---------------- */
+let COMPES = null;
+
+async function cargarCompeticionesPanel() {
+  try {
+    COMPES = await apiAdmin('/api/admin/competiciones');
+    document.getElementById('cActivo').checked = !!COMPES.activo;
+    document.getElementById('cPorcentaje').value = COMPES.porcentaje;
+    const f = Date.parse(COMPES.actualizado);
+    document.getElementById('cActualizado').textContent = f
+      ? `Última actualización: ${new Date(f).toLocaleString('es-ES')} (${COMPES.origen === 'panel' ? 'a mano desde el panel' : 'automática'})`
+      : '';
+    document.getElementById('cLista').innerHTML = (COMPES.competiciones || []).map((c, i) => `
+      <div class="caja-panel">
+        <h2 style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">${esc(c.nombre)} <span style="color:#888;font-weight:normal;font-size:0.85rem;">${c.equipos.length} equipos</span></h2>
+        <label style="font-size:0.85rem;color:#aaa;">Fase</label>
+        <input id="cFase${i}" value="${esc(c.fase || '')}">
+        <label style="font-size:0.85rem;color:#aaa;">Equipos que siguen vivos</label>
+        <textarea id="cEquipos${i}" rows="8" style="width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:1px solid #444;background:#222;color:#eee;font:inherit;">${esc(c.equipos.join('\n'))}</textarea>
+      </div>`).join('');
+  } catch (e) {
+    document.getElementById('cLista').innerHTML = `<p style="color:#f87171;">${esc(e.message)}</p>`;
+  }
+}
+
+async function guardarCompeticiones() {
+  if (!COMPES) return;
+  const msg = document.getElementById('cMsg');
+  const datos = {
+    activo: document.getElementById('cActivo').checked,
+    porcentaje: Number(document.getElementById('cPorcentaje').value) || 0,
+    competiciones: COMPES.competiciones.map((c, i) => ({
+      id: c.id,
+      nombre: c.nombre,
+      fase: document.getElementById('cFase' + i).value.trim(),
+      equipos: document.getElementById('cEquipos' + i).value.split('\n').map(x => x.trim()).filter(Boolean)
+    }))
+  };
+  try {
+    await apiAdmin('/api/admin/competiciones', { method: 'POST', body: JSON.stringify(datos) });
+    msg.style.color = '#4ade80';
+    msg.textContent = 'Guardado. La web ya usa esta lista.';
+    cargarCompeticionesPanel();
+  } catch (e) {
+    msg.style.color = '#f87171';
+    msg.textContent = e.message;
+  }
 }
 
 /* ---------------- RESUMEN / VISITAS ---------------- */

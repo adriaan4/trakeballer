@@ -1,0 +1,63 @@
+{
+  "activo": true,
+  "porcentaje": 15,
+  "actualizado": "2026-12-07T00:30:00+01:00",
+  "origen": "automatico",
+  "nota": "Equipos que siguen vivos. En las fases liga de Champions, Europa League y Conference: los 24 primeros. Varios nombres del mismo equipo se separan con /",
+  "competiciones": [
+    {
+      "id": "copa-del-rey",
+      "nombre": "Copa del Rey",
+      "fase": "Dieciseisavos de final",
+      "equipos": [
+        "Real Madrid", "Barcelona", "Atlético de Madrid", "Real Sociedad",
+        "Alavés", "Real Betis", "Athletic", "Deportivo de La Coruña", "Valencia",
+        "Málaga", "Sevilla", "Osasuna", "Villarreal",
+        "Girona", "Andorra", "Albacete", "Cádiz", "Castellón", "Sporting de Gijón",
+        "Tenerife", "Granada",
+        "Europa", "Antequera", "Cartagena", "Sant Andreu", "Zamora", "Mirandés",
+        "Real Zaragoza", "Rayo Majadahonda",
+        "Real Ávila", "Reus", "Arosa"
+      ]
+    },
+    {
+      "id": "champions",
+      "nombre": "Champions League",
+      "fase": "Fase liga (24 primeros)",
+      "equipos": [
+        "Real Madrid", "Paris Saint-Germain / PSG", "Como", "Barcelona", "Liverpool",
+        "Real Betis", "Arsenal", "Manchester City",
+        "Sporting CP / Sporting de Portugal", "Borussia Dortmund", "Aston Villa",
+        "Inter de Milán / Inter Milan", "Brujas / Club Brugge", "Galatasaray", "Bayern",
+        "Fenerbahçe", "Stuttgart", "Atlético de Madrid", "Manchester United",
+        "Bodø Glimt", "LASK", "Porto / Oporto", "Leipzig", "Villarreal"
+      ]
+    },
+    {
+      "id": "europa-league",
+      "nombre": "Europa League",
+      "fase": "Fase liga (24 primeros)",
+      "equipos": [
+        "Bournemouth", "Juventus", "Ferencváros", "Leverkusen", "Benfica",
+        "Union Saint-Gilloise", "Beşiktaş", "NEC Nijmegen",
+        "Olympiacos", "AZ Alkmaar", "Anderlecht", "Crystal Palace", "Sunderland", "Lyon",
+        "Hoffenheim", "Levski Sofia", "Dinamo Zagreb", "Salzburgo / Salzburg",
+        "Viktoria Plzeň", "AC Milan", "OFI Creta / OFI", "Rennes / Stade Rennais", "Torreense",
+        "Marsella / Marseille"
+      ]
+    },
+    {
+      "id": "conference-league",
+      "nombre": "Conference League",
+      "fase": "Fase liga (24 primeros)",
+      "equipos": [
+        "Mónaco / Monaco", "Brighton", "Sint-Truiden", "Ajax", "Panathinaikos", "Lugano",
+        "Twente", "Trabzonspor",
+        "Friburgo / Freiburg", "Braga", "Mjällby", "Copenhague / Copenhagen", "Brann",
+        "Atalanta", "Craiova", "Hajduk Split", "Aarhus", "Jablonec",
+        "Estrella Roja / Red Star", "Nordsjælland", "Egnatia", "Gante / Gent",
+        "Kairat Almaty", "Iberia Tiflis / Iberia 1999"
+      ]
+    }
+  ]
+}
