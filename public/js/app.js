@@ -2735,7 +2735,13 @@ document.querySelectorAll('.overlay').forEach(ov => {
     fetch('/api/visita', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, referrer: document.referrer || '', utm: params.get('utm_source') || '' }),
+      body: JSON.stringify({
+        id,
+        referrer: document.referrer || '',
+        utm: params.get('utm_source') || '',
+        tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || ''),
+        idioma: navigator.language || ''
+      }),
       keepalive: true
     }).catch(() => {});
   } catch (e) { /* el contador nunca debe romper la web */ }

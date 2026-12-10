@@ -160,8 +160,19 @@
       <div class="grafica-ejes"><span id="ejeInicio"></span><span>hoy</span></div>
     </div>
     <div class="caja-panel">
-      <h2>¿De dónde vienen? <span style="color:#888;font-weight:normal;font-size:0.85rem;">(últimos 30 días)</span></h2>
-      <div id="origenesVisitas"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <h2 style="margin:0;">¿De dónde vienen?</h2>
+        <div class="filtros" id="periodoVisitas" style="margin:0;">
+          <button data-periodo="hoy" class="activo" onclick="cambiarPeriodoVisitas('hoy')">Hoy</button>
+          <button data-periodo="ayer" onclick="cambiarPeriodoVisitas('ayer')">Ayer</button>
+          <button data-periodo="7" onclick="cambiarPeriodoVisitas('7')">7 días</button>
+          <button data-periodo="30" onclick="cambiarPeriodoVisitas('30')">30 días</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;">
+        <div><h3 style="margin:0 0 8px;font-size:0.95rem;color:#ccc;">Por web o red social</h3><div id="origenesVisitas"></div></div>
+        <div><h3 style="margin:0 0 8px;font-size:0.95rem;color:#ccc;">Por país</h3><div id="paisesVisitas"></div></div>
+      </div>
     </div>
     <div class="caja-panel">
       <h2>Pedidos</h2>
@@ -747,6 +758,53 @@ function pintarResumenPedidos() {
     tarjeta('Pedidos totales', fmtNum(PEDIDOS.length), '');
 }
 
+let VISITAS_DATOS = null;
+let PERIODO_VISITAS = 'hoy';
+const NOMBRES_ORIGEN = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', google: 'Google', whatsapp: 'WhatsApp', facebook: 'Facebook', 'otra web': 'Otra web', directo: 'Directo' };
+
+function nombrePais(codigo) {
+  if (codigo === 'ZZ') return 'Desconocido';
+  try { return new Intl.DisplayNames(['es'], { type: 'region' }).of(codigo) || codigo; } catch (_) { return codigo; }
+}
+function banderaPais(codigo) {
+  if (!/^[A-Z]{2}$/.test(codigo) || codigo === 'ZZ') return '🌐';
+  return String.fromCodePoint(...[...codigo].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+}
+
+function cambiarPeriodoVisitas(p) {
+  PERIODO_VISITAS = p;
+  document.querySelectorAll('#periodoVisitas button').forEach(b => b.classList.toggle('activo', b.dataset.periodo === p));
+  pintarProcedencia();
+}
+
+function barrasHTML(lista, etiqueta) {
+  if (!lista.length) return '<p style="color:#888;margin:0;">Sin visitas en este periodo.</p>';
+  const max = Math.max(1, ...lista.map(x => x.n));
+  const total = lista.reduce((s, x) => s + x.n, 0);
+  return lista.map(x => `
+    <div class="origen" style="grid-template-columns:130px 1fr 70px;"><span>${etiqueta(x.clave)}</span>
+      <div class="pista"><div style="width:${(x.n / max) * 100}%"></div></div>
+      <strong style="text-align:right;">${fmtNum(x.n)} <small style="color:#888;font-weight:normal;">${Math.round(x.n / total * 100)}%</small></strong></div>`).join('');
+}
+
+function pintarProcedencia() {
+  if (!VISITAS_DATOS) return;
+  const dias = VISITAS_DATOS.dias || [];
+  const elegidos = PERIODO_VISITAS === 'hoy' ? dias.slice(-1)
+    : PERIODO_VISITAS === 'ayer' ? dias.slice(-2, -1)
+    : PERIODO_VISITAS === '7' ? dias.slice(-7) : dias;
+  const sumar = campo => {
+    const acc = {};
+    elegidos.forEach(d => Object.entries(d[campo] || {}).forEach(([k, v]) => { acc[k] = (acc[k] || 0) + (Number(v) || 0); }));
+    return Object.entries(acc).map(([clave, n]) => ({ clave, n })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+  };
+  document.getElementById('origenesVisitas').innerHTML = barrasHTML(sumar('origenes'), k => esc(NOMBRES_ORIGEN[k] || k));
+  const paises = sumar('paises');
+  document.getElementById('paisesVisitas').innerHTML = paises.length
+    ? barrasHTML(paises, k => `${banderaPais(k)} ${esc(nombrePais(k))}`)
+    : '<p style="color:#888;margin:0;">Todavía sin datos de país (se empiezan a guardar desde esta actualización).</p>';
+}
+
 async function cargarVisitas() {
   pintarResumenPedidos();
   try {
@@ -766,14 +824,8 @@ async function cargarVisitas() {
     ).join('');
     document.getElementById('ejeInicio').textContent = fmtDia(d.dias[0].fecha);
 
-    const maxO = Math.max(1, ...d.origenes.map(o => o.visitas));
-    const nombres = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', google: 'Google', whatsapp: 'WhatsApp', facebook: 'Facebook', 'otra web': 'Otra web', directo: 'Directo' };
-    document.getElementById('origenesVisitas').innerHTML = d.origenes.length
-      ? d.origenes.sort((a, b) => b.visitas - a.visitas).map(o => `
-          <div class="origen"><span>${esc(nombres[o.origen] || o.origen)}</span>
-            <div class="pista"><div style="width:${(o.visitas / maxO) * 100}%"></div></div>
-            <strong style="text-align:right;">${fmtNum(o.visitas)}</strong></div>`).join('')
-      : '<p style="color:#888;margin:0;">Todavía no hay visitas registradas.</p>';
+    VISITAS_DATOS = d;
+    pintarProcedencia();
   } catch (e) {
     document.getElementById('tarjetasVisitas').innerHTML = `<p style="color:#f87171;">No se pudieron cargar las visitas: ${esc(e.message)}</p>`;
   }
