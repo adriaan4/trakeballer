@@ -809,7 +809,7 @@ app.post('/api/descuento/validar', async (req, res) => {
 });
 
 // ============================================================
-// CORREO PARA TRAKEBALLER
+// CORREO PARA TRAKEKITS
 // ============================================================
 
 function textoEstadoPago(pedido) {
@@ -892,7 +892,7 @@ El pedido no se tramita hasta que recibamos el pago y el comprobante.
 
   return `¡Hola ${nombreCliente}!
 
-Hemos recibido tu pedido #${pedido.id} en Trakeballer. Este es tu justificante:
+Hemos recibido tu pedido #${pedido.id} en TrakeKits. Este es tu justificante:
 
 Fecha: ${pedido.fecha}
 
@@ -907,7 +907,7 @@ Nos pondremos en contacto contigo para confirmar el pedido. ¡Gracias por tu com
 
 Para cualquier duda sobre tu pedido, escríbenos a ${EMAIL_TIENDA}
 
-- Trakeballer`;
+- TrakeKits`;
 }
 
 // ============================================================
@@ -1023,7 +1023,7 @@ function crearHTMLPedido(pedido, esCliente = false) {
       <p style="margin-bottom:0;">Hemos recibido tu pago de <strong>${Number(pedido.importePagado || pedido.total || 0).toFixed(2)}€</strong> con tarjeta. No tienes que hacer nada más: te avisaremos con el código de seguimiento cuando enviemos tu pedido.</p>
     </div>
     <p style="margin-top:25px;">¡Gracias por tu compra!</p>
-    <p style="color:#666;font-size:14px;">Para cualquier duda sobre tu pedido, escríbenos a <strong>${EMAIL_TIENDA}</strong><br>- Trakeballer</p>
+    <p style="color:#666;font-size:14px;">Para cualquier duda sobre tu pedido, escríbenos a <strong>${EMAIL_TIENDA}</strong><br>- TrakeKits</p>
   `;
 
   const bloquePaypal = `
@@ -1053,7 +1053,7 @@ function crearHTMLPedido(pedido, esCliente = false) {
       </p>
     </div>
     <p style="margin-top:25px;">Nos pondremos en contacto contigo para confirmar el pedido. ¡Gracias por tu compra!</p>
-    <p style="color:#666;font-size:14px;">Para cualquier duda sobre tu pedido, escríbenos a <strong>${EMAIL_TIENDA}</strong><br>- Trakeballer</p>
+    <p style="color:#666;font-size:14px;">Para cualquier duda sobre tu pedido, escríbenos a <strong>${EMAIL_TIENDA}</strong><br>- TrakeKits</p>
   `;
 
   return `
@@ -1066,7 +1066,7 @@ function crearHTMLPedido(pedido, esCliente = false) {
   <h2>${esCliente ? `¡Hola ${escapeHTML(nombre)}!` : `NUEVO PEDIDO #${pedido.id}`}</h2>
   ${
     esCliente
-      ? `<p>Hemos recibido tu pedido <strong>#${pedido.id}</strong> en Trakeballer. Este es tu justificante.</p>
+      ? `<p>Hemos recibido tu pedido <strong>#${pedido.id}</strong> en TrakeKits. Este es tu justificante.</p>
          <p style="color:#666;font-size:14px;">Fecha: ${escapeHTML(pedido.fecha || '')}</p>`
       : `<p style="color:#666;font-size:14px;">Fecha: ${escapeHTML(pedido.fecha || '')}</p>${bloqueCliente}`
   }
@@ -1098,7 +1098,7 @@ async function enviarEmail(destino, asunto, texto, nombreDestino = '', html = ''
 
   try {
     const info = await transporter.sendMail({
-      from: `Trakeballer <${process.env.EMAIL_FROM}>`,
+      from: `TrakeKits <${process.env.EMAIL_FROM}>`,
       to: destino,
       subject: asunto,
       text: texto,
@@ -1183,7 +1183,7 @@ async function notificarPedido(pedido) {
   if (pedido.cliente && pedido.cliente.email) {
     await intentar('email-cliente', async () => enviarEmail(
       pedido.cliente.email,
-      `Tu pedido #${pedido.id} en Trakeballer`,
+      `Tu pedido #${pedido.id} en TrakeKits`,
       formatearJustificanteCliente(pedido),
       pedido.cliente.nombre,
       crearHTMLPedido(pedido, true)
@@ -1440,7 +1440,7 @@ async function crearSesionPago(pedido) {
     customer_email: emailValido ? email : undefined,
     metadata: { pedidoId: String(pedido.id) },
     payment_intent_data: {
-      description: `Pedido Trakeballer #${pedido.id}`,
+      description: `Pedido TrakeKits #${pedido.id}`,
       metadata: { pedidoId: String(pedido.id) }
     },
     line_items: [{
@@ -1449,7 +1449,7 @@ async function crearSesionPago(pedido) {
         currency: 'eur',
         unit_amount: totalCentimos,
         product_data: {
-          name: `Pedido Trakeballer #${pedido.id}`,
+          name: `Pedido TrakeKits #${pedido.id}`,
           description: descripcionStripe(pedido)
         }
       }
@@ -1776,7 +1776,7 @@ app.post('/api/sugerencia', async (req, res) => {
 
     const resultado = await enviarEmail(
       process.env.EMAIL_TO || EMAIL_TIENDA,
-      'Sugerencia de camiseta en Trakeballer',
+      'Sugerencia de camiseta en TrakeKits',
       texto,
       '',
       html
@@ -1834,10 +1834,10 @@ app.post('/api/resena', async (req, res) => {
 
     await guardarResena(resena);
 
-    const texto = `NUEVA RESEÑA EN TRAKEBALLER\n\nFecha:\n${resena.fecha}\n\nNombre:\n${resena.nombre}\n\nValoración:\n${resena.valoracion} / 5 estrellas\n\nOpinión:\n${resena.mensaje}`;
+    const texto = `NUEVA RESEÑA EN TRAKEKITS\n\nFecha:\n${resena.fecha}\n\nNombre:\n${resena.nombre}\n\nValoración:\n${resena.valoracion} / 5 estrellas\n\nOpinión:\n${resena.mensaje}`;
 
     const html = `
-      <h2>Nueva reseña en Trakeballer</h2>
+      <h2>Nueva reseña en TrakeKits</h2>
       <p><strong>Fecha:</strong> ${escapeHTML(resena.fecha)}</p>
       <p><strong>Nombre:</strong> ${escapeHTML(resena.nombre)}</p>
       <p><strong>Valoración:</strong> ${resena.valoracion} / 5 estrellas</p>
@@ -1847,7 +1847,7 @@ app.post('/api/resena', async (req, res) => {
 
     const resultado = await enviarEmail(
       process.env.EMAIL_TO || EMAIL_TIENDA,
-      `Nueva reseña (${resena.valoracion}★) de ${resena.nombre} - Trakeballer`,
+      `Nueva reseña (${resena.valoracion}★) de ${resena.nombre} - TrakeKits`,
       texto,
       '',
       html
@@ -1941,7 +1941,7 @@ function formatearSeguimientoTexto(pedido) {
   const sg = pedido.seguimiento;
   return `¡Hola ${pedido.cliente?.nombre || ''}!
 
-Tu pedido #${pedido.id} de Trakeballer ya está en camino 📦
+Tu pedido #${pedido.id} de TrakeKits ya está en camino 📦
 
 Transportista: ${sg.transportista}
 Código de seguimiento: ${sg.codigo}
@@ -1950,7 +1950,7 @@ Recuerda que el seguimiento puede tardar unas horas (a veces un par de días) en
 
 Si tienes cualquier duda, escríbenos a ${EMAIL_TIENDA} o por el chat de soporte de la web.
 
-- Trakeballer`;
+- TrakeKits`;
 }
 
 function formatearSeguimientoHTML(pedido) {
@@ -1964,14 +1964,14 @@ function formatearSeguimientoHTML(pedido) {
 <body style="margin:0;padding:20px;background:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#222;">
 <div style="max-width:560px;margin:auto;background:#ffffff;padding:25px;border-radius:12px;">
   <h2 style="margin-top:0;">¡Hola ${escapeHTML(pedido.cliente?.nombre || '')}! 📦</h2>
-  <p>Tu pedido <strong>#${pedido.id}</strong> de Trakeballer <strong>ya está en camino</strong>.</p>
+  <p>Tu pedido <strong>#${pedido.id}</strong> de TrakeKits <strong>ya está en camino</strong>.</p>
   <div style="background:#f7f7f7;border-radius:10px;padding:15px;">
     <p style="margin:4px 0;"><strong>Transportista:</strong> ${escapeHTML(sg.transportista)}</p>
     <p style="margin:4px 0;"><strong>Código de seguimiento:</strong> <span style="font-size:17px;letter-spacing:1px;">${escapeHTML(sg.codigo)}</span></p>
   </div>
   ${boton}
   <p style="color:#666;font-size:14px;">El seguimiento puede tardar unas horas (a veces un par de días) en mostrar movimientos.</p>
-  <p style="color:#666;font-size:14px;">Dudas: escríbenos a <strong>${EMAIL_TIENDA}</strong> o por el chat de soporte de la web.<br>- Trakeballer</p>
+  <p style="color:#666;font-size:14px;">Dudas: escríbenos a <strong>${EMAIL_TIENDA}</strong> o por el chat de soporte de la web.<br>- TrakeKits</p>
 </div>
 </body>
 </html>`;
@@ -2321,7 +2321,7 @@ app.get('/api/salud', (req, res) => {
 
   res.json({
     ok: true,
-    servicio: 'Trakeballer',
+    servicio: 'TrakeKits',
     datos: { persistente: ALMACENAMIENTO_PERSISTENTE, escribible, datosEnUpstash: USA_REDIS },
     email: { smtp: !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS), remitente: !!process.env.EMAIL_FROM }
   });
@@ -2490,7 +2490,7 @@ app.post('/api/soporte/mensaje', async (req, res) => {
       const enlace = urlWeb() ? `${urlWeb()}/trake_admin.html` : 'trake_admin > Mensajes';
       enviarEmail(
         process.env.EMAIL_TO || EMAIL_TIENDA,
-        `💬 Mensaje nuevo de ${quien} - Trakeballer`,
+        `💬 Mensaje nuevo de ${quien} - TrakeKits`,
         `${quien}${contacto} te ha escrito en el chat de soporte:\n\n${texto}\n\nResponde desde: ${enlace} (pestaña Mensajes)`,
         '',
         `<p><strong>${escapeHTML(quien)}</strong>${escapeHTML(contacto)} te ha escrito en el chat de soporte:</p>
@@ -2601,14 +2601,14 @@ app.post('/api/admin/soporte/:id/responder', async (req, res) => {
       const web = urlWeb();
       correo = await enviarEmail(
         conv.email,
-        'Tienes una respuesta de Trakeballer 💬',
-        `¡Hola${conv.nombre ? ' ' + conv.nombre : ''}!\n\nTe hemos respondido en el chat de soporte:\n\n${texto}\n\n${web ? 'Puedes seguir la conversación en ' + web + ' (botón de chat, abajo a la izquierda).' : 'Puedes seguir la conversación desde el chat de la web.'}\n\n- Trakeballer`,
+        'Tienes una respuesta de TrakeKits 💬',
+        `¡Hola${conv.nombre ? ' ' + conv.nombre : ''}!\n\nTe hemos respondido en el chat de soporte:\n\n${texto}\n\n${web ? 'Puedes seguir la conversación en ' + web + ' (botón de chat, abajo a la izquierda).' : 'Puedes seguir la conversación desde el chat de la web.'}\n\n- TrakeKits`,
         conv.nombre || '',
         `<p>¡Hola${conv.nombre ? ' ' + escapeHTML(conv.nombre) : ''}!</p>
          <p>Te hemos respondido en el chat de soporte:</p>
          <blockquote style="border-left:4px solid #0b1f3a;margin:12px 0;padding:6px 12px;background:#f5f5f5;">${escapeHTML(texto).replace(/\n/g, '<br>')}</blockquote>
          <p>${web ? `Puedes seguir la conversación en <a href="${escapeHTML(web)}">${escapeHTML(web)}</a> (botón de chat, abajo a la izquierda).` : 'Puedes seguir la conversación desde el chat de la web.'}</p>
-         <p>- Trakeballer</p>`
+         <p>- TrakeKits</p>`
       );
     }
 
@@ -2658,7 +2658,7 @@ function origenVisita(referrer, utm) {
   if (/google/.test(texto)) return 'google';
   if (/whatsapp|wa\.me/.test(texto)) return 'whatsapp';
   if (/facebook|fb\.|messenger/.test(texto)) return 'facebook';
-  if (String(referrer || '').trim() && !/suga\.run|trakeballer/.test(texto)) return 'otra web';
+  if (String(referrer || '').trim() && !/suga\.run|trakeballer|trakekits/.test(texto)) return 'otra web';
   return 'directo';
 }
 
@@ -2854,7 +2854,7 @@ app.get('*', (req, res) => {
 app.listen(PORT, () => {
   migrarARedis();
   console.log(`[datos] Pedidos, sugerencias, reseñas y descuentos: ${USA_REDIS ? 'Upstash Redis' : 'archivo orders.json'}`);
-  console.log(`🚀 Trakeballer funcionando en puerto ${PORT}`);
+  console.log(`🚀 TrakeKits funcionando en puerto ${PORT}`);
   console.log(`[stripe] Clave: ${STRIPE_SECRET_KEY ? STRIPE_SECRET_KEY.slice(0, 8) + '...' : 'NO CONFIGURADA'} · Webhook: ${STRIPE_WEBHOOK_SECRET ? 'CONFIGURADO' : 'NO CONFIGURADO'}`);
   console.log(`[email] EMAIL_TO: ${process.env.EMAIL_TO || EMAIL_TIENDA}`);
   console.log(`[email] EMAIL_FROM: ${process.env.EMAIL_FROM || 'NO CONFIGURADO'}`);

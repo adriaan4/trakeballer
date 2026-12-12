@@ -2793,7 +2793,7 @@ function compartirWeb() {
   const texto = `🔥 Camisetas de fútbol con un ${Number(COMPETICIONES.porcentaje)}% de descuento en los equipos que siguen vivos en Champions, Europa League, Conference y Copa del Rey. Mira:`;
   const url = location.origin + '/?utm_source=compartir';
   if (navigator.share) {
-    navigator.share({ title: 'Trakeballer', text: texto, url }).catch(() => {});
+    navigator.share({ title: 'TrakeKits', text: texto, url }).catch(() => {});
   } else {
     window.open('https://wa.me/?text=' + encodeURIComponent(texto + ' ' + url), '_blank', 'noopener');
   }
