@@ -1083,34 +1083,301 @@ html { scroll-behavior: smooth; }
   body::before { display:none; }
 }
 </style>
+<style id="tk-v5">
+/* ===== TrakeKits v5: nueva distribución (tienda deportiva) ===== */
+:root{--k5-azul:#0B1F3A;--k5-azul2:#13305A;--k5-naranja:#FF6A1A;--k5-naranja2:#E8550A;--k5-gris:#F4F5F7;--k5-linea:#E3E6EB;--k5-texto:#1B2433;--k5-suave:#5B6778}
+body{background:#fff;color:var(--k5-texto);font-family:'Inter',system-ui,sans-serif}
+.tk-contactbar,.tk-marquee{display:none!important}
+.k5-wrap{width:100%;max-width:1280px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.k5-oculto{display:none!important}
+.k5-kicker{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--k5-naranja2)}
+.k5-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 26px;border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .15s,background .15s,color .15s;box-shadow:none}
+.k5-btn:hover{transform:translateY(-2px)}
+.k5-btn--naranja{background:var(--k5-naranja);color:#fff}
+.k5-btn--naranja:hover{background:var(--k5-naranja2);color:#fff}
+.k5-btn--linea{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.k5-btn--linea:hover{background:#fff;color:var(--k5-azul)}
+.k5-btn--azul{background:var(--k5-azul);color:#fff}
+.k5-btn--full{width:100%}
+
+/* Barra de promociones */
+.k5-promo{background:var(--k5-azul);color:#fff;font-size:13px;font-weight:600;overflow:hidden}
+.k5-promo__track{display:flex;justify-content:center;gap:40px;padding:9px 16px;white-space:nowrap}
+@media (max-width:900px){.k5-promo__track{justify-content:flex-start;animation:k5-desliza 22s linear infinite;width:max-content}}
+@keyframes k5-desliza{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* Cabecera */
+.k5-header{position:sticky;top:0;z-index:900;background:#fff;border-bottom:1px solid var(--k5-linea);box-shadow:0 4px 18px rgba(11,31,58,.06)}
+.k5-header__row{max-width:1280px;margin:0 auto;padding:12px 24px;display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:18px;box-sizing:border-box}
+.k5-icono{width:46px;height:46px;border-radius:12px;border:1px solid var(--k5-linea);background:#fff;color:var(--k5-azul);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.k5-icono:hover{border-color:var(--k5-azul)}
+.k5-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--k5-azul)}
+.k5-brand__logo{width:46px;height:46px;border-radius:10px;object-fit:cover;display:block}
+.k5-brand__texto{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:30px;letter-spacing:.5px;line-height:1}
+.k5-brand__texto b{color:var(--k5-naranja);font-weight:800}
+.k5-brand--claro{color:#fff}
+.k5-search{position:relative;display:flex;align-items:center;background:var(--k5-gris);border:1px solid var(--k5-linea);border-radius:999px;height:48px;padding:0 8px 0 16px;max-width:620px;width:100%;justify-self:center;box-sizing:border-box}
+.k5-search:focus-within{border-color:var(--k5-azul);background:#fff}
+.k5-search__lupa{color:var(--k5-suave);flex-shrink:0}
+.k5-search input{flex:1;min-width:0;border:none;background:transparent;font:inherit;font-size:15px;padding:0 10px;height:100%;outline:none;color:var(--k5-texto)}
+.k5-search__x{border:none;background:transparent;color:var(--k5-suave);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px}
+.k5-search__x:hover{background:var(--k5-linea)}
+.k5-search__res{position:absolute;left:0;right:0;top:calc(100% + 8px);max-height:60vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 18px 40px rgba(11,31,58,.18);z-index:950;padding:0}
+.k5-search__res:not(:empty){padding:8px;border:1px solid var(--k5-linea)}
+.k5-search__res .search-resultado{background:#fff;border:1px solid transparent;border-radius:10px;color:var(--k5-texto)}
+.k5-search__res .search-resultado:hover{background:var(--k5-gris);border-color:var(--k5-linea)}
+.k5-search__res .search-resultado__info small,.k5-search__res .search-resultados__vacio{color:var(--k5-suave)}
+.k5-carrito{position:relative;display:flex;align-items:center;gap:8px;height:48px;padding:0 18px;border-radius:999px;border:none;background:var(--k5-azul);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.k5-carrito:hover{background:var(--k5-azul2)}
+.k5-carrito #cartCount{min-width:24px;height:24px;border-radius:999px;background:var(--k5-naranja);color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:none;position:static}
+.k5-nav{max-width:1280px;margin:0 auto;padding:0 24px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;box-sizing:border-box}
+.k5-nav::-webkit-scrollbar{display:none}
+.k5-nav a,.k5-nav button{flex-shrink:0;white-space:nowrap;padding:8px 14px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;color:var(--k5-texto);text-decoration:none;background:transparent;border:none;cursor:pointer}
+.k5-nav a:hover,.k5-nav button:hover{background:var(--k5-gris);color:var(--k5-naranja2)}
+
+/* Hero */
+.k5-hero{background:radial-gradient(1200px 500px at 85% 20%,#1E4C8F 0%,transparent 60%),linear-gradient(135deg,#0B1F3A 0%,#102A4F 100%);color:#fff;overflow:hidden}
+.k5-hero__inner{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:40px;padding-top:64px;padding-bottom:64px}
+.k5-hero .k5-kicker{color:#FFB27A}
+.k5-hero__titulo{margin:0 0 18px;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(46px,6.2vw,88px);line-height:.95;letter-spacing:-.5px;color:#fff}
+.k5-hero__titulo span{color:var(--k5-naranja)}
+.k5-hero__sub{margin:0 0 28px;font-size:18px;line-height:1.55;color:#D7E1F0;max-width:520px}
+.k5-hero__ctas{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:34px}
+.k5-hero__datos{list-style:none;margin:0;padding:22px 0 0;display:flex;gap:34px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.15)}
+.k5-hero__datos li{display:flex;flex-direction:column}
+.k5-hero__datos strong{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:800;line-height:1;color:#fff}
+.k5-hero__datos span{font-size:14px;color:#AFC0D8}
+.k5-hero__fotos{position:relative;height:440px}
+.k5-hero__foto{position:absolute;width:56%;aspect-ratio:1/1;object-fit:cover;border-radius:22px;box-shadow:0 30px 60px rgba(0,0,0,.4);background:#fff}
+.k5-hero__foto--a{left:0;top:40px;transform:rotate(-8deg)}
+.k5-hero__foto--c{right:0;top:40px;transform:rotate(8deg)}
+.k5-hero__foto--b{left:22%;top:0;z-index:2;width:58%}
+.k5-hero__chapa{position:absolute;z-index:3;right:6%;bottom:18px;width:104px;height:104px;border-radius:50%;background:var(--k5-naranja);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:22px;line-height:1;transform:rotate(-10deg);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+
+/* Ventajas */
+.k5-ventajas{background:#fff;border-bottom:1px solid var(--k5-linea)}
+.k5-ventajas__grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.k5-ventaja{display:flex;gap:14px;align-items:center;padding:24px 18px;color:var(--k5-azul)}
+.k5-ventaja+.k5-ventaja{border-left:1px solid var(--k5-linea)}
+.k5-ventaja svg{flex-shrink:0;color:var(--k5-naranja)}
+.k5-ventaja strong{display:block;font-size:15px}
+.k5-ventaja span{display:block;font-size:13px;color:var(--k5-suave)}
+
+/* Secciones */
+.k5-seccion{padding:72px 0;background:#fff}
+.k5-seccion--gris{background:var(--k5-gris)}
+.k5-cabecera{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:32px;flex-wrap:wrap}
+.k5-cabecera h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(34px,4vw,50px);line-height:1;color:var(--k5-azul)}
+.k5-cabecera>p{margin:0;max-width:420px;color:var(--k5-suave);font-size:16px;line-height:1.5}
+
+/* Categorías */
+#selecciones .k5-categorias{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto;gap:18px;margin:0;max-width:none}
+#selecciones .k5-cat{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:340px;padding:0;border:none;border-radius:22px;overflow:hidden;text-decoration:none;cursor:pointer;background:var(--k5-azul);color:#fff;text-align:left;box-shadow:0 10px 30px rgba(11,31,58,.12);transition:transform .2s,box-shadow .2s;font:inherit}
+#selecciones .k5-cat:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(11,31,58,.2)}
+#selecciones .k5-cat--mundial,#selecciones .k5-cat--ligas{grid-column:span 2}
+#selecciones .k5-cat .hub__logos{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:24px 24px 90px;background:linear-gradient(160deg,#1A3D6E,#0B1F3A)}
+#selecciones .k5-cat .hub__logos img{max-height:72px;width:auto}
+#selecciones .k5-cat .hub__foto{position:absolute;inset:0;width:100%;height:100%;max-height:none!important;object-fit:cover;opacity:.85}
+#selecciones .k5-cat__pie{position:relative;z-index:2;display:flex;flex-direction:column;gap:2px;padding:22px 24px;background:linear-gradient(0deg,rgba(11,31,58,.95) 30%,rgba(11,31,58,0))}
+#selecciones .k5-cat__pie strong{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:800;line-height:1.05;color:#fff}
+#selecciones .k5-cat__pie small{font-size:14px;color:#C9D6EA}
+#selecciones .k5-cat--mini{min-height:200px}
+#selecciones .k5-cat--packs{background:linear-gradient(150deg,#FF8A3D,#E8550A)}
+#selecciones .k5-cat--amigo{background:linear-gradient(150deg,#2A5BD7,#13305A)}
+#selecciones .k5-cat--packs .k5-cat__pie,#selecciones .k5-cat--amigo .k5-cat__pie{background:none}
+#selecciones .k5-cat--packs small{color:#FFE6D6}
+.k5-cat__grande{position:absolute;right:22px;top:16px;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:64px;line-height:1;color:rgba(255,255,255,.95)}
+#selecciones .tb-promo{margin-bottom:22px}
+
+/* Packs */
+.k5-packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:22px}
+.k5-pack{position:relative;background:#fff;border:1px solid var(--k5-linea);border-radius:22px;padding:30px 28px;box-shadow:0 8px 24px rgba(11,31,58,.06)}
+.k5-pack--top{border:2px solid var(--k5-naranja);box-shadow:0 16px 36px rgba(255,106,26,.18)}
+.k5-pack__tag{position:absolute;top:-13px;left:24px;background:var(--k5-naranja);color:#fff;font-size:12px;font-weight:700;letter-spacing:.5px;padding:5px 12px;border-radius:999px}
+.k5-pack__n{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:56px;line-height:1;color:var(--k5-azul)}
+.k5-pack__n span{font-size:22px;color:var(--k5-suave);font-weight:700}
+.k5-pack__precio{margin:10px 0 4px;font-size:30px;font-weight:800;color:var(--k5-texto)}
+.k5-pack__det{margin:0 0 14px;color:var(--k5-suave);font-size:14px}
+.k5-pack__extra{margin:0;display:inline-block;background:#EAF7EE;color:#166534;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px}
+.k5-amigo{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;background:var(--k5-azul);color:#fff;border-radius:22px;padding:32px 36px}
+.k5-amigo .k5-kicker{color:#FFB27A}
+.k5-amigo h3{margin:0 0 6px;font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:800;color:#fff;scroll-margin-top:140px}
+.k5-amigo p{margin:0;max-width:640px;color:#C9D6EA;line-height:1.5}
+
+/* Pasos */
+.k5-pasos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;counter-reset:none}
+.k5-pasos li{background:var(--k5-gris);border-radius:18px;padding:24px 20px}
+.k5-pasos li span{display:flex;width:40px;height:40px;border-radius:50%;background:var(--k5-azul);color:#fff;align-items:center;justify-content:center;font-weight:800;margin-bottom:14px}
+.k5-pasos h4{margin:0 0 6px;font-size:17px;color:var(--k5-azul)}
+.k5-pasos p{margin:0;font-size:14px;line-height:1.5;color:var(--k5-suave)}
+.k5-nota{margin:20px 0 0;padding:16px 20px;border-radius:14px;background:#FFF4EC;color:#7A3410;font-size:15px;line-height:1.5}
+
+/* Reseñas y formularios */
+.k5-resenas{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:start}
+.k5-tarjeta{background:#fff;border:1px solid var(--k5-linea);border-radius:22px;padding:28px}
+.k5-tarjeta h3{margin:0 0 16px;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:800;color:var(--k5-azul)}
+.k5-form{display:grid;gap:14px}
+.k5-form .campo{display:flex;flex-direction:column;gap:6px;margin:0}
+.k5-form .campo>span{font-size:14px;font-weight:600;color:var(--k5-texto)}
+.k5-form input,.k5-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--k5-linea);border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;background:#fff;color:var(--k5-texto);box-shadow:none}
+.k5-form input:focus,.k5-form textarea:focus{outline:none;border-color:var(--k5-azul)}
+.k5-resenas__lista{display:grid;gap:14px}
+.k5-sugerencia{display:grid;grid-template-columns:1fr 1.2fr;gap:40px;align-items:center;background:linear-gradient(135deg,#FFF4EC,#FFE7D6);border-radius:26px;padding:44px}
+.k5-sugerencia h2{margin:0 0 10px;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(32px,3.6vw,46px);line-height:1;color:var(--k5-azul)}
+.k5-sugerencia__texto>p:last-child{margin:0;color:var(--k5-suave);line-height:1.55}
+.k5-sugerencia .k5-form{grid-template-columns:1fr 1fr}
+.k5-form__ancho{grid-column:1/-1}
+
+/* Pie */
+.k5-footer{background:var(--k5-azul);color:#C9D6EA;padding:56px 0 0}
+.k5-footer__grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.2fr;gap:32px}
+.k5-footer h4{margin:0 0 14px;color:#fff;font-size:15px;letter-spacing:1px;text-transform:uppercase}
+.k5-footer a,.k5-footer button{display:block;margin:0 0 10px;padding:0;background:none;border:none;color:#C9D6EA;font:inherit;font-size:15px;text-decoration:none;cursor:pointer;text-align:left}
+.k5-footer a:hover,.k5-footer button:hover{color:#fff}
+.k5-footer__marca p{margin:14px 0 0;max-width:320px;line-height:1.55}
+.k5-footer__marca .k5-brand{margin:0}
+.k5-footer__pago{margin:6px 0 0;font-size:14px}
+.k5-footer__base{margin:44px 0 0;padding:18px 24px;border-top:1px solid rgba(255,255,255,.12);text-align:center;font-size:13px;color:#8FA3C0}
+
+/* ===== Tablet ===== */
+@media (max-width:1024px){
+  .k5-hero__inner{grid-template-columns:1fr;gap:28px;padding-top:44px;padding-bottom:48px}
+  .k5-hero__fotos{height:340px;max-width:560px;width:100%;margin:0 auto}
+  .k5-ventajas__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .k5-ventaja:nth-child(3){border-left:none}
+  .k5-ventaja:nth-child(n+3){border-top:1px solid var(--k5-linea)}
+  .k5-pasos{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .k5-resenas{grid-template-columns:1fr}
+  .k5-sugerencia{grid-template-columns:1fr;padding:32px}
+  .k5-footer__grid{grid-template-columns:1fr 1fr}
+}
+/* ===== Móvil ===== */
+@media (max-width:680px){
+  .k5-wrap{padding:0 16px}
+  .k5-header__row{grid-template-columns:auto 1fr auto;grid-template-areas:'menu marca carrito' 'buscar buscar buscar';gap:10px 12px;padding:10px 16px}
+  .k5-header__row .hamburger{grid-area:menu}
+  .k5-brand{grid-area:marca;justify-self:start}
+  .k5-search{grid-area:buscar;max-width:none;height:44px}
+  .k5-carrito{grid-area:carrito;padding:0 14px;height:44px}
+  .k5-carrito__txt{display:none}
+  .k5-brand__logo{width:40px;height:40px}
+  .k5-brand__texto{font-size:25px}
+  .k5-icono{width:44px;height:44px}
+  .k5-nav{padding:0 16px 8px}
+  .k5-nav a,.k5-nav button{font-size:13px;padding:7px 12px;background:var(--k5-gris)}
+  .k5-hero__sub{font-size:16px}
+  .k5-hero__ctas .k5-btn{flex:1 1 100%}
+  .k5-hero__datos{gap:20px}
+  .k5-hero__datos strong{font-size:24px}
+  .k5-hero__fotos{height:250px}
+  .k5-hero__chapa{width:80px;height:80px;font-size:17px}
+  .k5-ventajas__grid{grid-template-columns:1fr}
+  .k5-ventaja{padding:16px 4px}
+  .k5-ventaja+.k5-ventaja{border-left:none;border-top:1px solid var(--k5-linea)}
+  .k5-seccion{padding:48px 0}
+  .k5-cabecera{margin-bottom:22px}
+  #selecciones .k5-categorias{grid-template-columns:1fr 1fr;gap:12px}
+  #selecciones .k5-cat{min-height:240px;border-radius:18px}
+  #selecciones .k5-cat--mundial,#selecciones .k5-cat--ligas{grid-column:1/-1}
+  #selecciones .k5-cat--mini{min-height:170px}
+  #selecciones .k5-cat__pie{padding:16px}
+  #selecciones .k5-cat__pie strong{font-size:24px}
+  #selecciones .k5-cat--mini .k5-cat__pie strong{font-size:20px}
+  #selecciones .k5-cat--mini small{font-size:12px}
+  .k5-cat__grande{font-size:44px;right:14px;top:12px}
+  .k5-packs{grid-template-columns:1fr;gap:20px}
+  .k5-amigo{padding:26px 22px}
+  .k5-amigo .k5-btn{width:100%}
+  .k5-pasos{grid-template-columns:1fr}
+  .k5-pasos li{display:grid;grid-template-columns:40px 1fr;column-gap:14px;padding:18px}
+  .k5-pasos li span{grid-row:span 2;margin:0}
+  .k5-sugerencia{padding:24px 18px;border-radius:20px}
+  .k5-sugerencia .k5-form{grid-template-columns:1fr}
+  .k5-tarjeta{padding:22px 18px}
+  .k5-footer__grid{grid-template-columns:1fr;gap:26px}
+}
+
+/* Anula los marcos antiguos por id */
+#como-funciona.k5-seccion,#selecciones.k5-seccion,#ofertas.k5-seccion,#sugerencia.k5-seccion,#resenas.k5-seccion{display:block;max-width:none;width:auto;margin:0;padding:72px 0;border:none;border-radius:0;box-shadow:none;background:#fff}
+#ofertas.k5-seccion,#resenas.k5-seccion{background:var(--k5-gris)}
+#selecciones.k5-seccion .k5-cabecera h2,#ofertas.k5-seccion .k5-cabecera h2,#como-funciona.k5-seccion .k5-cabecera h2,#resenas.k5-seccion .k5-cabecera h2{margin:0;padding:0;background:none;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(34px,4vw,50px);line-height:1;letter-spacing:0;text-transform:none;color:var(--k5-azul)}
+#sugerencia.k5-seccion .k5-sugerencia h2{text-transform:none;letter-spacing:0}
+#selecciones.k5-seccion .k5-categorias{width:100%;max-width:none;margin:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+#selecciones.k5-seccion .k5-cat,#selecciones.k5-seccion .k5-cat:nth-child(2){min-height:340px;padding:0;gap:0;border:0;border-radius:22px;background:var(--k5-azul);color:#fff;align-items:stretch;justify-content:flex-end;text-align:left}
+#selecciones.k5-seccion .k5-cat:hover{background:var(--k5-azul);transform:translateY(-4px)}
+#selecciones.k5-seccion .k5-cat--mini{min-height:200px}
+#selecciones.k5-seccion .k5-cat--packs,#selecciones.k5-seccion .k5-cat--packs:hover{background:linear-gradient(150deg,#FF8A3D,#E8550A)}
+#selecciones.k5-seccion .k5-cat--amigo,#selecciones.k5-seccion .k5-cat--amigo:hover{background:linear-gradient(150deg,#2A5BD7,#13305A)}
+#selecciones.k5-seccion .k5-cat .hub__logos{margin:0;max-width:none}
+#selecciones.k5-seccion .k5-cat .hub__logos img.hub__foto{width:100%;height:100%;max-height:none}
+#selecciones.k5-seccion .k5-cat__pie strong{font-size:30px}
+#selecciones.k5-seccion .k5-cat__pie small{font-size:14px}
+@media (max-width:1024px){#como-funciona.k5-seccion,#selecciones.k5-seccion,#ofertas.k5-seccion,#sugerencia.k5-seccion,#resenas.k5-seccion{padding:60px 0}}
+@media (max-width:680px){
+ #como-funciona.k5-seccion,#selecciones.k5-seccion,#ofertas.k5-seccion,#sugerencia.k5-seccion,#resenas.k5-seccion{padding:46px 0}
+ #selecciones.k5-seccion .k5-categorias{grid-template-columns:1fr 1fr;gap:12px}
+ #selecciones.k5-seccion .k5-cat,#selecciones.k5-seccion .k5-cat:nth-child(2){min-height:230px;border-radius:18px}
+ #selecciones.k5-seccion .k5-cat--mini{min-height:170px}
+ #selecciones.k5-seccion .k5-cat__pie strong{font-size:24px}
+ #selecciones.k5-seccion .k5-cat--mini .k5-cat__pie strong{font-size:20px}
+ #selecciones.k5-seccion .k5-cat--mini .k5-cat__pie small{font-size:12px}
+}
+main.k5 .hub__card,main.k5 .resena{animation:none!important}
+.k5-header .k5-icono.hamburger{position:static;left:auto;top:auto;transform:none;flex-direction:row;align-items:center;justify-content:center;gap:0;padding:0;background:#fff;border:1px solid var(--k5-linea);color:var(--k5-azul)}
+#selecciones.k5-seccion .k5-cat--mini{grid-column:span 2}
+@media (max-width:680px){#selecciones.k5-seccion .k5-cat--mini{grid-column:span 1}}
+@media (max-width:1024px){.k5-header__row{gap:12px}.k5-carrito__txt{display:none}.k5-carrito{padding:0 14px}}
+.k5-footer .k5-brand{display:flex;margin:0;color:#fff}
+#sugerencia .k5-sugerencia .sugerencia__form{grid-column:auto;grid-row:auto;margin:0}
+@media (max-width:680px){
+ .k5-wrap{padding:0;padding-left:16px;padding-right:16px}
+ .k5-hero__inner{padding-top:36px;padding-bottom:40px}
+ #sugerencia .k5-sugerencia .sugerencia__form{grid-template-columns:1fr}
+}
+.k5-footer p,.k5-footer .k5-footer__pago{color:#B5C4DA}
+</style>
 </head>
 <body>
-<div class="tk-contactbar">
-  <a href="https://www.instagram.com/trakeballer/" target="_blank" rel="noopener noreferrer">📸 Instagram @trakeballer</a>
-  <a href="mailto:trakeballer@gmail.com">✉️ trakeballer@gmail.com</a>
+<div class="k5-promo" role="note">
+  <div class="k5-promo__track">
+    <span>🚚 Envío gratis desde 6 camisetas</span>
+    <span>👕 Nombre, dorsal y parches sin coste extra</span>
+    <span>🛒 Sin pedido mínimo</span>
+    <span>🔒 Pago seguro con tarjeta, PayPal o transferencia</span>
+  </div>
 </div>
 
-<header class="topbar">
-  <div class="topbar__inner">
-    <button class="hamburger" id="btnAbrirMenu" aria-label="Abrir menú">
-      <span></span><span></span><span></span>
+<header class="k5-header">
+  <div class="k5-header__row">
+    <button class="k5-icono hamburger" id="btnAbrirMenu" aria-label="Abrir menú">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg>
     </button>
-    <a href="#inicio" class="brand">
-      <img src="img/marca/logo-trakekits-icono.png" alt="TrakeKits" class="brand__logo">
-      <span class="brand__texto">TRAKE<span>KITS</span></span>
+    <a href="#inicio" class="k5-brand">
+      <img src="img/marca/logo-trakekits-icono.png" alt="" class="k5-brand__logo">
+      <span class="k5-brand__texto">TRAKE<b>KITS</b></span>
     </a>
-    <button class="search-btn" id="btnAbrirBuscador" aria-label="Buscar camiseta">🔍</button>
-    <button class="cart-btn" id="btnAbrirCarrito" aria-label="Abrir carrito">
-      🛒<span id="cartCount">0</span>
+    <div class="k5-search" id="searchBar" role="search">
+      <svg class="k5-search__lupa" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" id="inputBuscador" placeholder="Busca tu equipo o selección..." autocomplete="off" aria-label="Buscar camiseta">
+      <button type="button" id="btnCerrarBuscador" class="k5-search__x" aria-label="Borrar búsqueda">✕</button>
+      <div class="k5-search__res search-resultados" id="searchResultados"></div>
+    </div>
+    <button class="k5-oculto" id="btnAbrirBuscador" aria-label="Buscar camiseta" tabindex="-1">🔍</button>
+    <button class="k5-carrito" id="btnAbrirCarrito" aria-label="Abrir carrito">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
+      <span class="k5-carrito__txt">Carrito</span>
+      <span id="cartCount">0</span>
     </button>
   </div>
-  <div class="search-bar" id="searchBar">
-    <div class="search-bar__inner">
-      <input type="search" id="inputBuscador" placeholder="Busca tu equipo o selección..." autocomplete="off">
-      <button type="button" id="btnCerrarBuscador" aria-label="Cerrar buscador">✕</button>
-    </div>
-    <div class="search-resultados" id="searchResultados"></div>
-  </div>
+  <nav class="k5-nav" aria-label="Categorías">
+    <button type="button" data-k5-click="hubMundiales">🌍 Mundiales</button>
+    <button type="button" data-k5-click="hubLigas">🏆 Ligas y equipos</button>
+    <a href="#ofertas">🔥 Packs y ofertas</a>
+    <a href="#amigo-invisible">🎁 Amigo invisible</a>
+    <a href="#como-funciona">❓ Cómo funciona</a>
+    <a href="#resenas">⭐ Reseñas</a>
+    <a href="#sugerencia">💡 Pide una camiseta</a>
+  </nav>
 </header>
 
 <!-- Menú lateral (drawer), solo navegación: no toca carrito ni pedidos -->
@@ -1386,80 +1653,56 @@ html { scroll-behavior: smooth; }
   </ul>
 </nav>
 
-<section class="hero" id="inicio">
-  <div class="hero__field" aria-hidden="true"></div>
-  <img src="img/jugadores/haaland.webp" alt="" aria-hidden="true" class="hero__crack hero__crack--izq-arriba">
-  <img src="img/jugadores/pedri.webp" alt="" aria-hidden="true" class="hero__crack hero__crack--izq-abajo">
-  <img src="img/jugadores/oblak.webp" alt="" aria-hidden="true" class="hero__crack hero__crack--der-arriba">
-  <img src="img/jugadores/aubameyang.webp" alt="" aria-hidden="true" class="hero__crack hero__crack--der-abajo">
-  <div class="hero__content">
-    <p class="hero__kicker">Personalízala en 30 segundos</p>
-    <h1 class="hero__title">Tu nombre.<br>Tu dorsal.<br>Tu leyenda.</h1>
-    <p class="hero__sub">Camisetas oficiales de selecciones y clubes, actuales y retro, con nombre y dorsal a tu gusto. Envío a domicilio.</p>
-    <p class="hero__sub">Sin pedido mínimo: compra desde 1 camiseta.<span class="hero__envio">🚚 A partir de 6 camisetas ¡ENVÍO GRATIS!</span></p>
-    <p class="hero__sub"> ¡Tu camiseta en unos 15 días!
-Lo habitual son 2 semanas. En casos puntuales puede tardar hasta 20-25 días, pero te aseguramos que la espera valdrá la pena.</p>
+<main class="k5">
 
-    <div class="hero__ctas">
-      <a href="#selecciones" class="btn btn--primary">Ver selecciones</a>
-      <a href="#equipos" class="btn btn--ghost" style="color: white;">Ver equipos</a>
-      <a href="#sugerencia" class="btn btn--ghost"style="color: white;">💡 Sugerir camiseta</a>
-      <a href="#ofertas" class="btn btn--ghost"style="color: white;">Amigo invisible</a>
+<section class="k5-hero" id="inicio">
+  <div class="k5-wrap k5-hero__inner">
+    <div class="k5-hero__texto">
+      <p class="k5-kicker">Personalízala en 30 segundos</p>
+      <h1 class="k5-hero__titulo">Tu nombre.<br>Tu dorsal.<br><span>Tu leyenda.</span></h1>
+      <p class="k5-hero__sub">Camisetas oficiales de selecciones y clubes, actuales y retro, con nombre y dorsal a tu gusto. Envío a domicilio.</p>
+      <div class="k5-hero__ctas">
+        <a href="#selecciones" class="k5-btn k5-btn--naranja">Ver camisetas</a>
+        <a href="#ofertas" class="k5-btn k5-btn--linea">Ver packs y ofertas</a>
+      </div>
+      <ul class="k5-hero__datos">
+        <li><strong>Desde 1</strong><span>camiseta</span></li>
+        <li><strong>Gratis</strong><span>envío desde 6</span></li>
+        <li><strong>~15 días</strong><span>en tu casa</span></li>
+      </ul>
+    </div>
+    <div class="k5-hero__fotos" aria-hidden="true">
+      <img src="img/retro/ll-realmadrid/real-madrid-retro-away-jersey-s-xxl.webp" alt="" class="k5-hero__foto k5-hero__foto--a">
+      <img src="img/laliga/real-madrid.webp" alt="" class="k5-hero__foto k5-hero__foto--b">
+      <img src="img/retro/ll-realmadrid/real-madrid-retro-home-jersey-s-xxl.webp" alt="" class="k5-hero__foto k5-hero__foto--c">
+      <span class="k5-hero__chapa">Actuales<br>y retro</span>
     </div>
   </div>
 </section>
 
-<div class="tk-marquee" aria-hidden="true">
-  <div class="tk-marquee__track">
-    <div class="tk-marquee__grupo"><span>Camisetas personalizadas</span><span>Nombre y dorsal a tu gusto</span><span>Selecciones y clubes</span><span>Actuales y retro</span><span>Envío a domicilio</span><span>Tu camiseta en unos 15 días</span><span>Pago por PayPal o transferencia</span></div>
-    <div class="tk-marquee__grupo"><span>Camisetas personalizadas</span><span>Nombre y dorsal a tu gusto</span><span>Selecciones y clubes</span><span>Actuales y retro</span><span>Envío a domicilio</span><span>Tu camiseta en unos 15 días</span><span>Pago por PayPal o transferencia</span></div>
-  </div>
-</div>
-
-<section class="seccion como-funciona" id="como-funciona">
-  <div class="seccion__head">
-    <h2>¿Cómo funciona?</h2>
-    <p>De elegir tu camiseta a tenerla en casa, en 5 pasos.</p>
-  </div>
-  <div class="pasos">
-    <div class="paso">
-      <span class="paso__num">1</span>
-      <h4>Elige tu equipo</h4>
-      <p>Busca tu selección o tu club favorito entre selecciones, ligas y equipos.</p>
-    </div>
-    <div class="paso">
-      <span class="paso__num">2</span>
-      <h4>Personalízala</h4>
-      <p>Elige versión actual o retro, talla, nombre, dorsal y parches, sin coste extra.</p>
-    </div>
-    <div class="paso">
-      <span class="paso__num">3</span>
-      <h4>Añádela al carrito</h4>
-      <p>Puedes repetir el proceso con más camisetas y aprovechar los descuentos por cantidad.</p>
-    </div>
-    <div class="paso">
-      <span class="paso__num">4</span>
-      <h4>Confirma el pedido</h4>
-      <p>Rellena tus datos de envío y contacto y envía el pedido.</p>
-    </div>
-    <div class="paso">
-      <span class="paso__num">5</span>
-      <h4>Paga por PayPal o transferencia y recíbela</h4>
-      <p>Paga por PayPal o por transferencia bancaria, mándanos el comprobante y preparamos tu pedido para enviarlo a casa.</p>
-    </div>
+<section class="k5-ventajas" aria-label="Ventajas">
+  <div class="k5-wrap k5-ventajas__grid">
+    <div class="k5-ventaja"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8 3L3 6l2 5 2-1v11h10V10l2 1 2-5-5-3c-.5 2-2 3-4 3S8.5 5 8 3z"/></svg><div><strong>Personalización incluida</strong><span>Nombre, dorsal y parches sin coste extra</span></div></div>
+    <div class="k5-ventaja"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><div><strong>Envío gratis desde 6</strong><span>A domicilio, en unos 15 días</span></div></div>
+    <div class="k5-ventaja"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12zM6 6L5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg><div><strong>Sin pedido mínimo</strong><span>Compra desde 1 camiseta</span></div></div>
+    <div class="k5-ventaja"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><div><strong>Pago seguro</strong><span>Tarjeta, PayPal o transferencia</span></div></div>
   </div>
 </section>
 
-<section class="seccion" id="selecciones">
-  <div class="seccion__head">
-    <h2>Elige por dónde empezar</h2>
-    <p>Entra en Mundiales o en Ligas, elige un escudo y verás todas sus camisetas.</p>
+<section class="k5-seccion" id="selecciones">
+  <div class="k5-wrap">
+    <div class="k5-cabecera">
+      <div><p class="k5-kicker">Catálogo</p><h2>Elige por dónde empezar</h2></div>
+      <p>Entra en Mundiales o en Ligas, elige un escudo y verás todas sus camisetas.</p>
+    </div>
+    <div class="hub k5-categorias">
+      <button type="button" class="hub__card k5-cat k5-cat--mundial" id="hubMundiales"><span class="hub__logos" id="hubLogosMundial"><img class="hub__foto" src="img/marca/mundial-campeones-2.webp" alt="Selección campeona del Mundial"></span><span class="k5-cat__pie"><strong>🌍 Mundiales</strong><small id="hubNumMundial"></small></span></button>
+      <button type="button" class="hub__card k5-cat k5-cat--ligas" id="hubLigas"><span class="hub__logos" id="hubLogosLigas"></span><span class="k5-cat__pie"><strong>🏆 Ligas y equipos</strong><small id="hubNumLigas"></small></span></button>
+      <a href="#ofertas" class="k5-cat k5-cat--mini k5-cat--packs"><span class="k5-cat__grande">6×</span><span class="k5-cat__pie"><strong>🔥 Packs</strong><small>Desde 21,67 € la camiseta</small></span></a>
+      <a href="#amigo-invisible" class="k5-cat k5-cat--mini k5-cat--amigo"><span class="k5-cat__grande">🎁</span><span class="k5-cat__pie"><strong>Amigo invisible</strong><small>Sorteo de camisetas para tu grupo</small></span></a>
+    </div>
+    <span id="equipos"></span>
   </div>
-  <div class="hub">
-    <button type="button" class="hub__card" id="hubMundiales"><span class="hub__logos" id="hubLogosMundial"><img class="hub__foto" src="img/marca/mundial-campeones-2.webp" alt="Selección campeona del Mundial"></span><strong>🌍 Mundiales</strong><small id="hubNumMundial"></small></button>
-    <button type="button" class="hub__card" id="hubLigas"><span class="hub__logos" id="hubLogosLigas"></span><strong>🏆 Ligas</strong><small id="hubNumLigas"></small></button>
-  </div>
-  <span id="equipos"></span>
 </section>
 
 <div class="vista" id="vistaCat" aria-modal="true" role="dialog">
@@ -1471,126 +1714,158 @@ Lo habitual son 2 semanas. En casos puntuales puede tardar hasta 20-25 días, pe
   <div class="vista__body" id="vistaBody"></div>
 </div>
 
-<section class="seccion" id="ofertas">
-  <img src="img/jugadores/pedri.webp" alt="" aria-hidden="true" class="seccion__crack seccion__crack--izq seccion__crack--baja">
-  <img src="img/jugadores/aubameyang.webp" alt="" aria-hidden="true" class="seccion__crack seccion__crack--der seccion__crack--baja">
-  <div class="seccion__head">
-  <h2>Ofertas especiales</h2>
-  <p>Envío gratis a partir de 6 camisetas.</p>
-</div>
-
-<div class="tabla-scroll">
-<table>
-  <thead>
-    <tr>
-      <th>CANTIDAD</th>
-      <th>NORMALES</th>
-      <th>RETRO</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>6</td>
-      <td>130,00 €</td>
-      <td>150,00 €</td>
-    </tr>
-    <tr>
-      <td>10</td>
-      <td>200,00 €</td>
-      <td>240,00 €</td>
-    </tr>
-    <tr>
-      <td>15</td>
-      <td>330,00 €</td>
-      <td>400,00 €</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-  <div class="ofertas">
-    <div class="oferta-card">
-      <span class="oferta-card__tag">Evento de grupo</span>
-      <h3 id="amigo-invisible">Amigo invisible futbolero</h3>
-      <p>Organiza el amigo invisible de camisetas con tu de amigos.</p>
-      <button class="btn btn--primary" id="btnAbrirAmigoInvisible">Organizar sorteo</button>
+<section class="k5-seccion k5-seccion--gris" id="ofertas">
+  <div class="k5-wrap">
+    <div class="k5-cabecera">
+      <div><p class="k5-kicker">Ahorra más</p><h2>Packs y ofertas</h2></div>
+      <p>Cuantas más camisetas, mejor precio. A partir de 6, el envío es gratis.</p>
+    </div>
+    <div class="k5-packs">
+      <div class="k5-pack">
+        <p class="k5-pack__n">6 <span>camisetas</span></p>
+        <p class="k5-pack__precio">130,00 €</p>
+        <p class="k5-pack__det">21,67 € cada una · Retro: 150,00 €</p>
+        <p class="k5-pack__extra">🚚 Envío gratis</p>
+      </div>
+      <div class="k5-pack k5-pack--top">
+        <span class="k5-pack__tag">Mejor precio por camiseta</span>
+        <p class="k5-pack__n">10 <span>camisetas</span></p>
+        <p class="k5-pack__precio">200,00 €</p>
+        <p class="k5-pack__det">20,00 € cada una · Retro: 240,00 €</p>
+        <p class="k5-pack__extra">🚚 Envío gratis</p>
+      </div>
+      <div class="k5-pack">
+        <p class="k5-pack__n">15 <span>camisetas</span></p>
+        <p class="k5-pack__precio">330,00 €</p>
+        <p class="k5-pack__det">22,00 € cada una · Retro: 400,00 €</p>
+        <p class="k5-pack__extra">🚚 Envío gratis</p>
+      </div>
+    </div>
+    <div class="k5-amigo">
+      <div>
+        <p class="k5-kicker">Evento de grupo</p>
+        <h3 id="amigo-invisible">Amigo invisible futbolero</h3>
+        <p>Organiza el amigo invisible de camisetas con tu grupo de amigos: nos dices cuántos sois y las tallas, y nosotros sorteamos y preparamos las camisetas.</p>
+      </div>
+      <button class="k5-btn k5-btn--naranja" id="btnAbrirAmigoInvisible">Organizar sorteo</button>
     </div>
   </div>
 </section>
 
-<section class="sugerencia" id="sugerencia">
-  <div class="sugerencia__card">
-    <h3>¿Nos falta alguna camiseta que quieras tener o ver mas fotos de alguna camiseta?</h3>
-    <p>Cuéntanoslo y le echamos un ojo. Nos llega directo a nosotros.</p>
-    <form id="formSugerencia" class="sugerencia__form">
-      <label class="campo">
-        <span>Tu nombre</span>
-        <input type="text" id="sugerenciaNombre" maxlength="80" placeholder="Cómo te llamas">
-      </label>
-      <label class="campo">
-        <span>Tu email</span>
-        <input type="email" id="sugerenciaEmail" maxlength="120" placeholder="tucorreo@ejemplo.com">
-      </label>
-      <label class="campo">
-        <span>¿Qué camiseta quieres que añadamos o quieres ver?</span>
-        <textarea id="sugerenciaMensaje" rows="4" maxlength="600" placeholder="Equipo, temporada, versión local/visitante/tercera..." required></textarea>
-      </label>
-      <button type="submit" class="btn btn--primary" id="btnSugerencia">Enviar sugerencia</button>
-      <p class="form-envio__estado" id="estadoSugerencia"></p>
-    </form>
+<section class="k5-seccion" id="como-funciona">
+  <div class="k5-wrap">
+    <div class="k5-cabecera">
+      <div><p class="k5-kicker">Fácil y rápido</p><h2>¿Cómo funciona?</h2></div>
+      <p>De elegir tu camiseta a tenerla en casa, en 5 pasos.</p>
+    </div>
+    <ol class="k5-pasos">
+      <li><span>1</span><h4>Elige tu equipo</h4><p>Busca tu selección o tu club entre Mundiales, ligas y equipos.</p></li>
+      <li><span>2</span><h4>Personalízala</h4><p>Versión actual o retro, talla, nombre, dorsal y parches, sin coste extra.</p></li>
+      <li><span>3</span><h4>Añádela al carrito</h4><p>Repite con más camisetas y aprovecha los packs.</p></li>
+      <li><span>4</span><h4>Confirma el pedido</h4><p>Rellena tus datos de envío y contacto.</p></li>
+      <li><span>5</span><h4>Paga y recíbela</h4><p>Con tarjeta, PayPal o transferencia. Te la enviamos a casa.</p></li>
+    </ol>
+    <p class="k5-nota">📦 ¡Tu camiseta en unos 15 días! Lo habitual son 2 semanas. En casos puntuales puede tardar hasta 20-25 días, pero te aseguramos que la espera valdrá la pena.</p>
   </div>
 </section>
 
-<section class="seccion resenas" id="resenas">
-  <div class="seccion__head">
-    <h2>Reseñas de clientes</h2>
-    <p>Lo que opinan quienes ya han comprado su camiseta en TrakeKits.</p>
-  </div>
-
-  <div class="resenas__contenido">
-    <div class="resenas__lista" id="listaResenas">
-      <p class="resenas__cargando" id="resenasCargando">Cargando reseñas...</p>
+<section class="k5-seccion k5-seccion--gris resenas" id="resenas">
+  <div class="k5-wrap">
+    <div class="k5-cabecera">
+      <div><p class="k5-kicker">Opiniones</p><h2>Reseñas de clientes</h2></div>
+      <p>Lo que opinan quienes ya han comprado su camiseta en TrakeKits.</p>
     </div>
+    <div class="k5-resenas">
+      <div class="resenas__lista k5-resenas__lista" id="listaResenas">
+        <p class="resenas__cargando" id="resenasCargando">Cargando reseñas...</p>
+      </div>
+      <div class="k5-tarjeta">
+        <h3>Deja tu reseña</h3>
+        <form id="formResena" class="resena-form k5-form">
+          <label class="campo">
+            <span>Tu nombre</span>
+            <input type="text" id="resenaNombre" maxlength="80" required placeholder="Cómo te llamas">
+          </label>
+          <label class="campo">
+            <span>Tu valoración</span>
+            <div class="resena-estrellas" id="resenaEstrellas" role="radiogroup" aria-label="Valoración de 1 a 5 estrellas">
+              <button type="button" class="resena-estrella" data-valor="1" aria-label="1 estrella">★</button>
+              <button type="button" class="resena-estrella" data-valor="2" aria-label="2 estrellas">★</button>
+              <button type="button" class="resena-estrella" data-valor="3" aria-label="3 estrellas">★</button>
+              <button type="button" class="resena-estrella" data-valor="4" aria-label="4 estrellas">★</button>
+              <button type="button" class="resena-estrella" data-valor="5" aria-label="5 estrellas">★</button>
+            </div>
+            <input type="hidden" id="resenaValoracion" value="0">
+          </label>
+          <label class="campo">
+            <span>Tu opinión</span>
+            <textarea id="resenaMensaje" rows="4" maxlength="600" required placeholder="Cuéntanos qué tal tu experiencia..."></textarea>
+          </label>
+          <button type="submit" class="k5-btn k5-btn--azul k5-btn--full" id="btnResena">Enviar reseña</button>
+          <p class="form-envio__estado" id="estadoResena"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
 
-    <div class="resenas__form-card">
-      <h3>Deja tu reseña</h3>
-      <form id="formResena" class="resena-form">
+<section class="k5-seccion" id="sugerencia">
+  <div class="k5-wrap">
+    <div class="k5-sugerencia">
+      <div class="k5-sugerencia__texto">
+        <p class="k5-kicker">¿No la encuentras?</p>
+        <h2>¿Nos falta alguna camiseta?</h2>
+        <p>Cuéntanos qué camiseta quieres que añadamos o de cuál quieres ver más fotos. Nos llega directo a nosotros.</p>
+      </div>
+      <form id="formSugerencia" class="sugerencia__form k5-form">
         <label class="campo">
           <span>Tu nombre</span>
-          <input type="text" id="resenaNombre" maxlength="80" required placeholder="Cómo te llamas">
+          <input type="text" id="sugerenciaNombre" maxlength="80" placeholder="Cómo te llamas">
         </label>
         <label class="campo">
-          <span>Tu valoración</span>
-          <div class="resena-estrellas" id="resenaEstrellas" role="radiogroup" aria-label="Valoración de 1 a 5 estrellas">
-            <button type="button" class="resena-estrella" data-valor="1" aria-label="1 estrella">★</button>
-            <button type="button" class="resena-estrella" data-valor="2" aria-label="2 estrellas">★</button>
-            <button type="button" class="resena-estrella" data-valor="3" aria-label="3 estrellas">★</button>
-            <button type="button" class="resena-estrella" data-valor="4" aria-label="4 estrellas">★</button>
-            <button type="button" class="resena-estrella" data-valor="5" aria-label="5 estrellas">★</button>
-          </div>
-          <input type="hidden" id="resenaValoracion" value="0">
+          <span>Tu email</span>
+          <input type="email" id="sugerenciaEmail" maxlength="120" placeholder="tucorreo@ejemplo.com">
         </label>
-        <label class="campo">
-          <span>Tu opinión</span>
-          <textarea id="resenaMensaje" rows="4" maxlength="600" required placeholder="Cuéntanos qué tal tu experiencia..."></textarea>
+        <label class="campo k5-form__ancho">
+          <span>¿Qué camiseta quieres que añadamos o quieres ver?</span>
+          <textarea id="sugerenciaMensaje" rows="3" maxlength="600" placeholder="Equipo, temporada, versión local/visitante/tercera..." required></textarea>
         </label>
-        <button type="submit" class="btn btn--primary btn--full" id="btnResena">Enviar reseña</button>
-        <p class="form-envio__estado" id="estadoResena"></p>
+        <button type="submit" class="k5-btn k5-btn--naranja k5-form__ancho" id="btnSugerencia">Enviar sugerencia</button>
+        <p class="form-envio__estado k5-form__ancho" id="estadoSugerencia"></p>
       </form>
     </div>
   </div>
 </section>
 
-<footer class="footer">
-  <img src="img/jugadores/haaland.webp" alt="" aria-hidden="true" class="footer__crack">
-  <p> · ⚽TrakeKits · Tienda de camisetas de fútbol personalizadas · ⚽ </p>
-  <p class="footer__contacto">
-    ¿Dudas con tu pedido? Escríbenos a
-    <a href="mailto:trakeballer@gmail.com">trakeballer@gmail.com</a>
-    · Instagram: <a href="https://www.instagram.com/trakeballer/" target="_blank" rel="noopener noreferrer">@trakeballer</a>
-  </p>
-  <p class="footer__legal">
-    <button type="button" id="btnAbrirLegalFooter" class="footer__legal-link">Aviso legal, privacidad y cookies</button>
-  </p>
+</main>
+
+<footer class="k5-footer">
+  <div class="k5-wrap k5-footer__grid">
+    <div class="k5-footer__marca">
+      <a href="#inicio" class="k5-brand k5-brand--claro"><img src="img/marca/logo-trakekits-icono.png" alt="" class="k5-brand__logo"><span class="k5-brand__texto">TRAKE<b>KITS</b></span></a>
+      <p>Tienda de camisetas de fútbol personalizadas: selecciones y clubes, actuales y retro.</p>
+    </div>
+    <div>
+      <h4>Tienda</h4>
+      <button type="button" data-k5-click="hubMundiales">Mundiales</button>
+      <button type="button" data-k5-click="hubLigas">Ligas y equipos</button>
+      <a href="#ofertas">Packs y ofertas</a>
+      <a href="#amigo-invisible">Amigo invisible</a>
+    </div>
+    <div>
+      <h4>Ayuda</h4>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#sugerencia">Pide una camiseta</a>
+      <button type="button" id="btnAbrirLegalFooter" class="footer__legal-link">Aviso legal, privacidad y cookies</button>
+    </div>
+    <div>
+      <h4>Contacto</h4>
+      <a href="mailto:trakeballer@gmail.com">trakeballer@gmail.com</a>
+      <a href="https://www.instagram.com/trakeballer/" target="_blank" rel="noopener noreferrer">Instagram @trakeballer</a>
+      <p class="k5-footer__pago">💳 Tarjeta · PayPal · Transferencia</p>
+    </div>
+  </div>
+  <p class="k5-footer__base">© TrakeKits · Camisetas de fútbol personalizadas</p>
 </footer>
 
 <!-- Botón flotante de contacto -->
@@ -1964,7 +2239,27 @@ Nuestra red de distribución opera a nivel internacional, por lo que los tiempos
   </div>
 </div>
 
-<script src="js/app.js?v=trakekits1"></script>
+<script src="js/app.js?v=trakekits2"></script>
+<script>
+/* TrakeKits v5: botones de la barra de categorías y pie, y buscador siempre visible */
+document.querySelectorAll('[data-k5-click]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var destino = document.getElementById(b.getAttribute('data-k5-click'));
+    if (destino) destino.click();
+  });
+});
+(function () {
+  var input = document.getElementById('inputBuscador');
+  var res = document.getElementById('searchResultados');
+  var caja = document.getElementById('searchBar');
+  if (!input || !res || !caja) return;
+  function limpiar() { input.value = ''; res.innerHTML = ''; }
+  document.getElementById('btnCerrarBuscador').addEventListener('click', limpiar);
+  res.addEventListener('click', function (e) { if (e.target.closest('.search-resultado')) setTimeout(limpiar, 0); });
+  document.addEventListener('click', function (e) { if (!caja.contains(e.target)) res.innerHTML = ''; });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Escape') { limpiar(); input.blur(); } });
+})();
+</script>
 <script>
   /* Menú lateral (hamburguesa). Independiente de app.js: solo abre/cierra
      el drawer de navegación, no interviene en carrito ni en pedidos. */
