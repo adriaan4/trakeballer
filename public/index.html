@@ -1107,7 +1107,7 @@ body{background:#fff;color:var(--k5-texto);font-family:'Inter',system-ui,sans-se
 @keyframes k5-desliza{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
 /* Cabecera */
-.k5-header{position:sticky;top:0;z-index:900;background:#fff;border-bottom:1px solid var(--k5-linea);box-shadow:0 4px 18px rgba(11,31,58,.06)}
+.k5-header{position:sticky;top:0;z-index:80;background:#fff;border-bottom:1px solid var(--k5-linea);box-shadow:0 4px 18px rgba(11,31,58,.06)}
 .k5-header__row{max-width:1280px;margin:0 auto;padding:12px 24px;display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:18px;box-sizing:border-box}
 .k5-icono{width:46px;height:46px;border-radius:12px;border:1px solid var(--k5-linea);background:#fff;color:var(--k5-azul);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .k5-icono:hover{border-color:var(--k5-azul)}
@@ -1335,6 +1335,14 @@ main.k5 .hub__card,main.k5 .resena{animation:none!important}
  #sugerencia .k5-sugerencia .sugerencia__form{grid-template-columns:1fr}
 }
 .k5-footer p,.k5-footer .k5-footer__pago{color:#B5C4DA}
+/* Vista de Mundiales / Ligas: siempre se puede volver */
+#vistaCat .vista__bar{position:sticky;top:0;z-index:2;padding:12px 16px;gap:10px}
+#vistaCat #vistaVolver{visibility:visible!important}
+#vistaCat .vista__btn{min-height:42px;padding:0 16px;border-radius:999px;font-size:14px;background:var(--k5-naranja);color:#fff;text-transform:none;letter-spacing:0}
+#vistaCat .vista__btn:hover{background:#fff;color:var(--k5-azul)}
+#vistaCat #vistaCerrar{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+#vistaCat .vista__bar h2{font-family:'Barlow Condensed',sans-serif;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:680px){#vistaCat .vista__bar h2{font-size:18px}#vistaCat .vista__btn{padding:0 12px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -1698,7 +1706,7 @@ main.k5 .hub__card,main.k5 .resena{animation:none!important}
     <div class="hub k5-categorias">
       <button type="button" class="hub__card k5-cat k5-cat--mundial" id="hubMundiales"><span class="hub__logos" id="hubLogosMundial"><img class="hub__foto" src="img/marca/mundial-campeones-2.webp" alt="Selección campeona del Mundial"></span><span class="k5-cat__pie"><strong>🌍 Mundiales</strong><small id="hubNumMundial"></small></span></button>
       <button type="button" class="hub__card k5-cat k5-cat--ligas" id="hubLigas"><span class="hub__logos" id="hubLogosLigas"></span><span class="k5-cat__pie"><strong>🏆 Ligas y equipos</strong><small id="hubNumLigas"></small></span></button>
-      <a href="#ofertas" class="k5-cat k5-cat--mini k5-cat--packs"><span class="k5-cat__grande">6×</span><span class="k5-cat__pie"><strong>🔥 Packs</strong><small>Desde 21,67 € la camiseta</small></span></a>
+      <a href="#ofertas" class="k5-cat k5-cat--mini k5-cat--packs"><span class="k5-cat__grande">6×</span><span class="k5-cat__pie"><strong>🔥 Packs</strong><small>Packs de 6, 10 y 15</small></span></a>
       <a href="#amigo-invisible" class="k5-cat k5-cat--mini k5-cat--amigo"><span class="k5-cat__grande">🎁</span><span class="k5-cat__pie"><strong>Amigo invisible</strong><small>Sorteo de camisetas para tu grupo</small></span></a>
     </div>
     <span id="equipos"></span>
@@ -1709,7 +1717,7 @@ main.k5 .hub__card,main.k5 .resena{animation:none!important}
   <div class="vista__bar">
     <button type="button" class="vista__btn" id="vistaVolver">← Volver</button>
     <h2 id="vistaTitulo"></h2>
-    <button type="button" class="vista__btn" id="vistaCerrar" aria-label="Cerrar">✕</button>
+    <button type="button" class="vista__btn" id="vistaCerrar" aria-label="Volver a la tienda">✕ Tienda</button>
   </div>
   <div class="vista__body" id="vistaBody"></div>
 </div>
@@ -1724,20 +1732,20 @@ main.k5 .hub__card,main.k5 .resena{animation:none!important}
       <div class="k5-pack">
         <p class="k5-pack__n">6 <span>camisetas</span></p>
         <p class="k5-pack__precio">130,00 €</p>
-        <p class="k5-pack__det">21,67 € cada una · Retro: 150,00 €</p>
+        <p class="k5-pack__det">Retro: 150,00 €</p>
         <p class="k5-pack__extra">🚚 Envío gratis</p>
       </div>
       <div class="k5-pack k5-pack--top">
-        <span class="k5-pack__tag">Mejor precio por camiseta</span>
+        <span class="k5-pack__tag">Mejor oferta</span>
         <p class="k5-pack__n">10 <span>camisetas</span></p>
         <p class="k5-pack__precio">200,00 €</p>
-        <p class="k5-pack__det">20,00 € cada una · Retro: 240,00 €</p>
+        <p class="k5-pack__det">Retro: 240,00 €</p>
         <p class="k5-pack__extra">🚚 Envío gratis</p>
       </div>
       <div class="k5-pack">
         <p class="k5-pack__n">15 <span>camisetas</span></p>
         <p class="k5-pack__precio">330,00 €</p>
-        <p class="k5-pack__det">22,00 € cada una · Retro: 400,00 €</p>
+        <p class="k5-pack__det">Retro: 400,00 €</p>
         <p class="k5-pack__extra">🚚 Envío gratis</p>
       </div>
     </div>
@@ -2258,6 +2266,59 @@ document.querySelectorAll('[data-k5-click]').forEach(function (b) {
   res.addEventListener('click', function (e) { if (e.target.closest('.search-resultado')) setTimeout(limpiar, 0); });
   document.addEventListener('click', function (e) { if (!caja.contains(e.target)) res.innerHTML = ''; });
   input.addEventListener('keydown', function (e) { if (e.key === 'Escape') { limpiar(); input.blur(); } });
+})();
+</script>
+<script>
+/* TrakeKits: botón atrás del móvil/navegador y tecla Esc cierran la última ventana abierta
+   (producto, carrito, menú o la vista de Mundiales/Ligas) en vez de salir de la web */
+(function () {
+  var vistaEl = document.getElementById('vistaCat');
+  var drawer = document.getElementById('drawerMenu');
+  var overlays = Array.prototype.slice.call(document.querySelectorAll('.overlay'));
+  var depth = 0, ignorar = 0;
+  function nVista() {
+    return (vistaEl && vistaEl.classList.contains('abierto') && typeof pilaVistas !== 'undefined') ? pilaVistas.length : 0;
+  }
+  function capas() {
+    return nVista() + overlays.filter(function (o) { return o.classList.contains('abierto'); }).length +
+      (drawer && drawer.classList.contains('abierto') ? 1 : 0);
+  }
+  function cerrarUltima() {
+    var abiertos = overlays.filter(function (o) { return o.classList.contains('abierto'); });
+    if (abiertos.length) {
+      var ov = abiertos[abiertos.length - 1];
+      var b = ov.querySelector('.modal__cerrar, [data-cerrar], [aria-label="Cerrar"]');
+      if (b) b.click(); else ov.classList.remove('abierto');
+      return true;
+    }
+    if (drawer && drawer.classList.contains('abierto')) {
+      var c = document.getElementById('btnCerrarMenu');
+      if (c) c.click(); else drawer.classList.remove('abierto');
+      return true;
+    }
+    if (nVista()) { document.getElementById('vistaVolver').click(); return true; }
+    return false;
+  }
+  function sincronizar() {
+    var n = capas();
+    while (depth < n) { history.pushState({ tkCapa: depth + 1 }, ''); depth++; }
+    if (depth > n) { var d = depth - n; depth = n; ignorar++; history.go(-d); }
+  }
+  var obs = new MutationObserver(function () { setTimeout(sincronizar, 0); });
+  [vistaEl, drawer].concat(overlays).forEach(function (el) { if (el) obs.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+  var titulo = document.getElementById('vistaTitulo');
+  if (titulo) obs.observe(titulo, { childList: true, characterData: true, subtree: true });
+  window.addEventListener('popstate', function () {
+    if (ignorar) { ignorar--; return; }
+    if (depth > 0) depth--;
+    cerrarUltima();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var t = e.target;
+    if (t && t.id === 'inputBuscador') return;
+    cerrarUltima();
+  });
 })();
 </script>
 <script>
