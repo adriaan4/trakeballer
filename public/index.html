@@ -2,6 +2,26 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script>
+/* TrakeKits: idioma. Español si el navegador está en español (o catalán, gallego, euskera); si no, inglés.
+   Se puede cambiar con el botón ES/EN y se recuerda. */
+(function () {
+  var l = null;
+  try { l = localStorage.getItem('tkIdioma'); } catch (e) {}
+  if (l !== 'es' && l !== 'en') {
+    var lista = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'es'];
+    var p = String(lista[0] || 'es').toLowerCase().slice(0, 2);
+    l = ['es', 'ca', 'gl', 'eu'].indexOf(p) >= 0 ? 'es' : 'en';
+  }
+  window.tkIdioma = l;
+  document.documentElement.lang = l;
+  if (l === 'en') {
+    document.documentElement.className += ' tk-en';
+    setTimeout(function () { document.documentElement.className += ' tk-listo'; }, 2500); // por si acaso
+  }
+})();
+</script>
+<style>html.tk-en:not(.tk-listo) body{visibility:hidden}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TrakeKits — Tienda de Camisetas de Fútbol</title>
 <meta name="description" content="Camisetas de fútbol actuales y retro de clubes y selecciones, personalizadas con nombre y dorsal. Pide la tuya en TrakeKits.">
@@ -1350,6 +1370,34 @@ main.k5 .hub__card,main.k5 .resena{animation:none!important}
 .k5-mon{display:inline-block;margin-left:6px;font-size:.78em;font-weight:600;opacity:.72;white-space:nowrap}
 .k5-nota-moneda{margin:6px 0 10px;padding:8px 12px;border-radius:10px;background:#FFF4EC;color:#7A3410;font-size:13px;line-height:1.4}
 @media (max-width:680px){.k5-moneda{margin-left:0}.k5-moneda select{max-width:150px}}
+/* Portada más visual (v6) */
+.k5-hero__titulo{font-size:clamp(44px,5.6vw,80px)}
+.k5-hero__titulo span{display:block}
+.k5-hero__foto{background:#fff}
+.k5-escudos{background:#fff;border-bottom:1px solid var(--k5-linea);padding:18px 0}
+.k5-escudos__fila{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.k5-escudos__fila::-webkit-scrollbar{display:none}
+.k5-escudo{flex:0 0 auto;width:88px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border:1px solid var(--k5-linea);border-radius:16px;background:#fff;cursor:pointer;font:inherit;color:var(--k5-azul);transition:transform .15s,border-color .15s}
+.k5-escudo:hover{transform:translateY(-2px);border-color:var(--k5-naranja)}
+.k5-escudo img{width:56px;height:56px;object-fit:contain;border-radius:10px}
+.k5-escudo span{font-size:12px;font-weight:700;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1024px){.k5-hero__texto{order:2}.k5-hero__fotos{order:1}}
+@media (max-width:680px){
+  .k5-hero__inner{gap:18px;padding-top:20px}
+  .k5-hero__fotos{height:235px}
+  .k5-hero__titulo{font-size:40px;line-height:1}
+  .k5-hero__titulo span{font-size:30px;margin-top:4px}
+  .k5-hero__sub{margin-bottom:20px}
+  .k5-hero__ctas{margin-bottom:22px}
+  .k5-escudos{padding:14px 0}
+  .k5-escudo{width:76px}
+  .k5-escudo img{width:48px;height:48px}
+}
+/* Botón de idioma */
+.k5-idioma{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:7px 14px!important;border-radius:999px!important;border:1px solid var(--k5-linea)!important;background:#fff!important;font-weight:700!important;color:var(--k5-azul)!important}
+.k5-idioma:hover{border-color:var(--k5-naranja)!important}
+.k5-nav .k5-idioma{margin-left:auto}
+.k5-nav .k5-idioma + .k5-moneda{margin-left:0}
 </style>
 </head>
 <body>
@@ -1673,24 +1721,48 @@ main.k5 .hub__card,main.k5 .resena{animation:none!important}
 <section class="k5-hero" id="inicio">
   <div class="k5-wrap k5-hero__inner">
     <div class="k5-hero__texto">
-      <p class="k5-kicker">Personalízala en 30 segundos</p>
-      <h1 class="k5-hero__titulo">Tu nombre.<br>Tu dorsal.<br><span>Tu leyenda.</span></h1>
-      <p class="k5-hero__sub">Camisetas oficiales de selecciones y clubes, actuales y retro, con nombre y dorsal a tu gusto. Envío a domicilio.</p>
+      <p class="k5-kicker">⚽ Tienda de camisetas de fútbol</p>
+      <h1 class="k5-hero__titulo">Camisetas de fútbol <span>con tu nombre y dorsal</span></h1>
+      <p class="k5-hero__sub">Selecciones y clubes de todo el mundo, actuales y retro. Nombre, dorsal y parches incluidos, y envío a domicilio.</p>
       <div class="k5-hero__ctas">
         <a href="#selecciones" class="k5-btn k5-btn--naranja">Ver camisetas</a>
         <a href="#ofertas" class="k5-btn k5-btn--linea">Ver packs y ofertas</a>
       </div>
       <ul class="k5-hero__datos">
-        <li><strong>Desde 1</strong><span>camiseta</span></li>
+        <li><strong>22,99 €</strong><span>desde</span></li>
         <li><strong>Gratis</strong><span>envío desde 6</span></li>
         <li><strong>~15 días</strong><span>en tu casa</span></li>
       </ul>
     </div>
     <div class="k5-hero__fotos" aria-hidden="true">
-      <img src="img/retro/ll-realmadrid/real-madrid-retro-away-jersey-s-xxl.webp" alt="" class="k5-hero__foto k5-hero__foto--a">
+      <img src="img/mundial/argentina-local.webp" alt="" class="k5-hero__foto k5-hero__foto--a">
       <img src="img/laliga/real-madrid.webp" alt="" class="k5-hero__foto k5-hero__foto--b">
-      <img src="img/retro/ll-realmadrid/real-madrid-retro-home-jersey-s-xxl.webp" alt="" class="k5-hero__foto k5-hero__foto--c">
+      <img src="img/mundial/espana-local.webp" alt="" class="k5-hero__foto k5-hero__foto--c">
       <span class="k5-hero__chapa">Actuales<br>y retro</span>
+    </div>
+  </div>
+</section>
+
+<section class="k5-escudos" aria-label="Equipos más buscados">
+  <div class="k5-wrap">
+    <div class="k5-escudos__fila">
+      <button type="button" class="k5-escudo" data-k5-buscar="Real Madrid"><img src="img/escudos/laliga/realmadrid.webp" alt="" loading="lazy"><span>Real Madrid</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Barcelona"><img src="img/escudos/laliga/barcelona.webp" alt="" loading="lazy"><span>Barcelona</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Atlético"><img src="img/escudos/laliga/atlmadrid.webp" alt="" loading="lazy"><span>Atlético</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Argentina"><img src="img/escudos/mundial/argentina.jpg" alt="" loading="lazy"><span>Argentina</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="España"><img src="img/escudos/mundial/espana.jpg" alt="" loading="lazy"><span>España</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Brasil"><img src="img/escudos/mundial/brasil.jpg" alt="" loading="lazy"><span>Brasil</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Liverpool"><img src="img/escudos/premier-league/liverpool.webp" alt="" loading="lazy"><span>Liverpool</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Bayern"><img src="img/escudos/bundesliga/bayernmmunchen.webp" alt="" loading="lazy"><span>Bayern</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Paris"><img src="img/escudos/ligue-1/psg.webp" alt="" loading="lazy"><span>PSG</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Juventus"><img src="img/escudos/serie-a/juventus.webp" alt="" loading="lazy"><span>Juventus</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="AC Milan"><img src="img/escudos/serie-a/milan.webp" alt="" loading="lazy"><span>Milan</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Inter"><img src="img/escudos/serie-a/inter.webp" alt="" loading="lazy"><span>Inter</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Francia"><img src="img/escudos/mundial/francia.jpg" alt="" loading="lazy"><span>Francia</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Portugal"><img src="img/escudos/mundial/portugal.jpg" alt="" loading="lazy"><span>Portugal</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Inglaterra"><img src="img/escudos/mundial/inglaterra.jpg" alt="" loading="lazy"><span>Inglaterra</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="Boca"><img src="img/escudos/argentina/boca.webp" alt="" loading="lazy"><span>Boca</span></button>
+      <button type="button" class="k5-escudo" data-k5-buscar="River"><img src="img/escudos/argentina/river.webp" alt="" loading="lazy"><span>River</span></button>
     </div>
   </div>
 </section>
@@ -2254,7 +2326,198 @@ Nuestra red de distribución opera a nivel internacional, por lo que los tiempos
   </div>
 </div>
 
-<script src="js/app.js?v=trakekits3"></script>
+<script>
+/* =========================================================
+   TrakeKits: traducción al inglés.
+   Traduce lo que aparece en pantalla (también lo que crea app.js al momento).
+   Si quieres cambiar un texto en inglés, búscalo en el diccionario D de aquí abajo.
+========================================================= */
+(function () {
+  var EN = window.tkIdioma === 'en';
+
+  // ----- Botón ES / EN (siempre) -----
+  function montarBotonIdioma() {
+    var nav = document.querySelector('.k5-nav');
+    if (!nav || document.getElementById('k5Idioma')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'k5Idioma';
+    b.className = 'k5-idioma';
+    b.setAttribute('aria-label', EN ? 'Cambiar idioma / Change language' : 'Cambiar idioma / Change language');
+    b.innerHTML = EN ? '<span>🇪🇸</span> Español' : '<span>🇬🇧</span> English';
+    b.addEventListener('click', function () {
+      try { localStorage.setItem('tkIdioma', EN ? 'es' : 'en'); } catch (e) {}
+      location.reload();
+    });
+    nav.appendChild(b);
+  }
+  montarBotonIdioma();
+  if (!EN) return;
+
+  var DIC = {"D": {"🚚 Envío gratis desde 6 camisetas": "🚚 Free shipping from 6 shirts", "👕 Nombre, dorsal y parches sin coste extra": "👕 Name, number and patches at no extra cost", "🛒 Sin pedido mínimo": "🛒 No minimum order", "🔒 Pago seguro con tarjeta, PayPal o transferencia": "🔒 Secure payment by card, PayPal or bank transfer", "Abrir menú": "Open menu", "Busca tu equipo o selección...": "Search your team or national team...", "Buscar camiseta": "Search shirt", "Borrar búsqueda": "Clear search", "Abrir carrito": "Open cart", "Carrito": "Cart", "Categorías": "Categories", "🌍 Mundiales": "🌍 World Cup", "🏆 Ligas y equipos": "🏆 Leagues & clubs", "🏆 Ligas": "🏆 Leagues", "🔥 Packs y ofertas": "🔥 Packs & deals", "🎁 Amigo invisible": "🎁 Secret Santa", "❓ Cómo funciona": "❓ How it works", "⭐ Reseñas": "⭐ Reviews", "💡 Pide una camiseta": "💡 Request a shirt", "Menú principal": "Main menu", "Menú": "Menu", "Cerrar menú": "Close menu", "Selecciones": "National teams", "Ligas y equipos": "Leagues & clubs", "Más": "More", "Ofertas": "Deals", "Amigo invisible": "Secret Santa", "Cómo funciona": "How it works", "Reseñas": "Reviews", "Contacto": "Contact", "Sugerir camiseta": "Suggest a shirt", "Aviso legal y política": "Legal notice & policies", "Muy pronto disponibles": "Coming very soon", "Botas de fútbol": "Football boots", "Próximamente": "Coming soon", "Mundiales": "World Cup", "Tienda": "Shop", "Ayuda": "Help", "Pide una camiseta": "Request a shirt", "Aviso legal, privacidad y cookies": "Legal notice, privacy & cookies", "Spanish La Liga": "Spanish La Liga", "Inter de Milán": "Inter Milan", "Bayern de Múnich": "Bayern Munich", "Olympique de Marsella": "Olympique de Marseille", "AS Mónaco": "AS Monaco", "Otras Ligas de Sudamérica": "Other South American leagues", "⚽ Tienda de camisetas de fútbol": "⚽ Football shirt shop", "Camisetas de fútbol": "Football shirts", "con tu nombre y dorsal": "with your name and number", "Selecciones y clubes de todo el mundo, actuales y retro. Nombre, dorsal y parches incluidos, y envío a domicilio.": "National teams and clubs from all over the world, current and retro. Name, number and patches included, with home delivery.", "Ver camisetas": "Shop shirts", "Ver packs y ofertas": "See packs & deals", "desde": "from", "Gratis": "Free", "envío desde 6": "shipping from 6", "~15 días": "~15 days", "en tu casa": "to your door", "Actuales": "Current", "y retro": "& retro", "Ventajas": "Benefits", "Personalización incluida": "Customisation included", "Nombre, dorsal y parches sin coste extra": "Name, number and patches at no extra cost", "Envío gratis desde 6": "Free shipping from 6", "A domicilio, en unos 15 días": "To your door in about 15 days", "Sin pedido mínimo": "No minimum order", "Compra desde 1 camiseta": "Buy from 1 shirt", "Pago seguro": "Secure payment", "Tarjeta, PayPal o transferencia": "Card, PayPal or bank transfer", "Equipos más buscados": "Most searched teams", "España": "Spain", "Brasil": "Brazil", "Francia": "France", "Inglaterra": "England", "Atlético": "Atlético", "Catálogo": "Catalogue", "Elige por dónde empezar": "Choose where to start", "Entra en Mundiales o en Ligas, elige un escudo y verás todas sus camisetas.": "Open World Cup or Leagues, pick a crest and you'll see all its shirts.", "Selección campeona del Mundial": "World Cup winning national team", "🔥 Packs": "🔥 Packs", "Packs de 6, 10 y 15": "Packs of 6, 10 and 15", "Sorteo de camisetas para tu grupo": "Shirt draw for your group", "← Volver": "← Back", "Volver a la tienda": "Back to the shop", "✕ Tienda": "✕ Shop", "Ahorra más": "Save more", "Packs y ofertas": "Packs & deals", "Cuantas más camisetas, mejor precio. A partir de 6, el envío es gratis.": "The more shirts, the better the price. From 6 shirts, shipping is free.", "camisetas": "shirts", "camiseta": "shirt", "Retro:": "Retro:", "🚚 Envío gratis": "🚚 Free shipping", "Mejor oferta": "Best deal", "Evento de grupo": "Group event", "Amigo invisible futbolero": "Football Secret Santa", "Organiza el amigo invisible de camisetas con tu grupo de amigos: nos dices cuántos sois y las tallas, y nosotros sorteamos y preparamos las camisetas.": "Organise a shirt Secret Santa with your friends: tell us how many you are and your sizes, and we draw and prepare the shirts.", "Organizar sorteo": "Organise the draw", "Fácil y rápido": "Quick and easy", "¿Cómo funciona?": "How does it work?", "De elegir tu camiseta a tenerla en casa, en 5 pasos.": "From choosing your shirt to having it at home, in 5 steps.", "Elige tu equipo": "Choose your team", "Busca tu selección o tu club entre Mundiales, ligas y equipos.": "Find your national team or club in World Cup, leagues and clubs.", "Personalízala": "Customise it", "Versión actual o retro, talla, nombre, dorsal y parches, sin coste extra.": "Current or retro version, size, name, number and patches, at no extra cost.", "Añádela al carrito": "Add it to the cart", "Repite con más camisetas y aprovecha los packs.": "Repeat with more shirts and take advantage of the packs.", "Confirma el pedido": "Confirm your order", "Rellena tus datos de envío y contacto.": "Fill in your shipping and contact details.", "Paga y recíbela": "Pay and receive it", "Con tarjeta, PayPal o transferencia. Te la enviamos a casa.": "By card, PayPal or bank transfer. We ship it to your door.", "📦 ¡Tu camiseta en unos 15 días! Lo habitual son 2 semanas. En casos puntuales puede tardar hasta 20-25 días, pero te aseguramos que la espera valdrá la pena.": "📦 Your shirt in about 15 days! It usually takes 2 weeks. Occasionally it can take up to 20-25 days, but we promise it will be worth the wait.", "Opiniones": "Reviews", "Reseñas de clientes": "Customer reviews", "Lo que opinan quienes ya han comprado su camiseta en TrakeKits.": "What customers who already bought their shirt at TrakeKits say.", "Cargando reseñas...": "Loading reviews...", "Deja tu reseña": "Leave a review", "Tu nombre": "Your name", "Cómo te llamas": "Your name", "Tu valoración": "Your rating", "Valoración de 1 a 5 estrellas": "Rating from 1 to 5 stars", "1 estrella": "1 star", "2 estrellas": "2 stars", "3 estrellas": "3 stars", "4 estrellas": "4 stars", "5 estrellas": "5 stars", "Tu opinión": "Your review", "Cuéntanos qué tal tu experiencia...": "Tell us about your experience...", "Enviar reseña": "Send review", "¿No la encuentras?": "Can't find it?", "¿Nos falta alguna camiseta?": "Are we missing a shirt?", "Cuéntanos qué camiseta quieres que añadamos o de cuál quieres ver más fotos. Nos llega directo a nosotros.": "Tell us which shirt you'd like us to add or which one you'd like to see more photos of. It comes straight to us.", "Tu email": "Your email", "tucorreo@ejemplo.com": "you@example.com", "¿Qué camiseta quieres que añadamos o quieres ver?": "Which shirt would you like us to add or show?", "Equipo, temporada, versión local/visitante/tercera...": "Team, season, home/away/third kit...", "Enviar sugerencia": "Send suggestion", "Tienda de camisetas de fútbol personalizadas: selecciones y clubes, actuales y retro.": "Custom football shirt shop: national teams and clubs, current and retro.", "💳 Tarjeta · PayPal · Transferencia": "💳 Card · PayPal · Bank transfer", "© TrakeKits · Camisetas de fútbol personalizadas": "© TrakeKits · Custom football shirts", "Escríbenos por email": "Email us", "Información legal": "Legal information", "Aviso legal": "Legal notice", "Privacidad": "Privacy", "Cookies": "Cookies", "Condiciones de venta": "Terms of sale", "Politica de envío": "Shipping policy", "Politica de envio": "Shipping policy", "Política de privacidad": "Privacy policy", "Política de cookies": "Cookie policy", "TrakeKits es una tienda online de camisetas de fútbol personalizadas gestionada como proyecto particular. Para cualquier consulta relacionada con la titularidad de la web o con un pedido, puedes escribir a": "TrakeKits is an online shop of custom football shirts run as a personal project. For any question about the ownership of this website or about an order, you can write to", "El acceso y uso de este sitio web atribuye la condición de usuario e implica la aceptación de las condiciones aquí descritas. TrakeKits se reserva el derecho de modificar en cualquier momento el contenido de la web, así como estas condiciones.": "Accessing and using this website makes you a user and implies acceptance of the conditions described here. TrakeKits reserves the right to modify the content of the website and these conditions at any time.", "Todos los nombres de clubes, selecciones, competiciones y marcas mostrados en esta web se citan únicamente con fines descriptivos e ilustrativos para identificar el diseño solicitado por el cliente; sus derechos pertenecen a sus respectivos titulares.": "All names of clubs, national teams, competitions and brands shown on this website are mentioned only for descriptive and illustrative purposes, to identify the design requested by the customer; their rights belong to their respective owners.", "En TrakeKits solo recogemos los datos estrictamente necesarios para tramitar tu pedido: nombre, dirección de envío, teléfono y, si lo indicas, tu email. Si nos dejas una reseña o una sugerencia, guardamos también el nombre y el mensaje que nos envíes.": "At TrakeKits we only collect the data strictly needed to process your order: name, shipping address, phone and, if you provide it, your email. If you leave us a review or a suggestion, we also keep the name and message you send.", "Estos datos se usan únicamente para gestionar el pedido, contactar contigo y enviarte el justificante de compra. No se ceden a terceros salvo obligación legal, y no se usan con fines publicitarios ni se comparten con otras empresas.": "This data is used only to manage your order, contact you and send you the purchase receipt. It is not passed on to third parties unless legally required, and it is not used for advertising or shared with other companies.", "Puedes solicitar en cualquier momento el acceso, la rectificación o la eliminación de tus datos escribiendo a": "You can request access to, correction or deletion of your data at any time by writing to", "Esta web utiliza únicamente almacenamiento técnico local en tu navegador (localStorage) para recordar el contenido de tu carrito de la compra mientras navegas. No se trata de cookies de publicidad ni de seguimiento, y esa información no sale de tu propio dispositivo.": "This website only uses technical local storage in your browser (localStorage) to remember the contents of your shopping cart while you browse. These are not advertising or tracking cookies, and that information never leaves your device.", "No se utilizan cookies de análisis ni de terceros. Puedes borrar el contenido del carrito en cualquier momento vaciando los datos de navegación de tu navegador para este sitio.": "No analytics or third-party cookies are used. You can delete the cart contents at any time by clearing your browser's data for this site.", "Los pedidos se confirman una vez recibido el pago (por PayPal o transferencia bancaria) y el comprobante correspondiente. No hay pedido mínimo; los pedidos de 1 camiseta llevan un recargo de 5 € y los de 2 camisetas, de 2 €. Los precios y las ofertas por cantidad mostradas en la web incluyen la personalización con nombre y dorsal.": "Orders are confirmed once payment (by PayPal or bank transfer) and the corresponding receipt have been received. There is no minimum order; orders of 1 shirt carry a €5 surcharge and orders of 2 shirts a €2 surcharge. Prices and bulk deals shown on the website include customisation with name and number.", "El envío tiene un coste de 5€ en pedidos de menos de 6 camisetas; a partir de 6 camisetas el envío es gratuito. Los plazos de entrega pueden variar según la disponibilidad del pedido.": "Shipping costs €5 for orders of fewer than 6 shirts; from 6 shirts shipping is free. Delivery times may vary depending on order availability.", "Por tratarse de productos personalizados (con nombre y dorsal a elección del cliente), no se admiten devoluciones salvo defecto de fabricación. Cualquier incidencia con el pedido puede comunicarse a": "As these are customised products (with a name and number chosen by the customer), returns are not accepted except for manufacturing defects. Any issue with your order can be reported to", "Tiempos estimados y seguimiento de tu pedido El plazo de entrega estándar de nuestra tienda es de aproximadamente 15 días desde la confirmación de la compra. Trabajamos a diario para que tu camiseta llegue al terreno de juego lo antes posible; sin embargo, dependiendo de las rutas logísticas y la ubicación de destino, el plazo máximo de entrega puede extenderse hasta los 20-25 días. Si deseas conocer el estado exacto de tu envío, puedes contactarnos en cualquier momento escribiendo a": "Estimated times and order tracking. Our standard delivery time is approximately 15 days from purchase confirmation. We work every day so your shirt reaches the pitch as soon as possible; however, depending on logistics routes and the destination, the maximum delivery time can extend to 20-25 days. If you want to know the exact status of your shipment, you can contact us at any time by writing to", ". Te responderemos rápidamente facilitándote tu número de seguimiento para que sepas dónde está tu paquete. Torneos oficiales y alta demanda deportiva La pasión por el fútbol marca nuestro ritmo de trabajo. Te informamos que durante las semanas previas y durante la celebración de grandes competiciones (como el Mundial, la Eurocopa, la Copa América o las finales de clubes europeos), el volumen de pedidos a nivel global aumenta de forma drástica. En estas épocas de máxima demanda, los plazos de procesamiento y envío pueden verse ligeramente ampliados debido a la saturación de los transportistas. Te recomendamos anticipar tu pedido si deseas tener la camiseta lista para el día del partido. Festividades y fechas señaladas internacionales Nuestra red de distribución opera a nivel internacional, por lo que los tiempos de tránsito están sujetos al calendario global. Pueden producirse retrasos ajenos a nuestro control durante fechas de alto volumen logístico y festividades que paralizan temporalmente las aduanas o el transporte. Esto incluye períodos como las Navidades, el Black Friday, festividades nacionales de los países de tránsito, y especialmente el Año Nuevo Chino. Agradecemos tu paciencia y comprensión durante estas fechas excepcionales, garantizando siempre que tu pedido llegará a tus manos de forma segura.": ". We will reply quickly with your tracking number so you know where your parcel is. Major tournaments and high demand: during the weeks before and during big competitions (such as the World Cup, the Euros, the Copa América or European club finals), global order volume rises sharply. In these peak periods, processing and shipping times may be slightly longer due to carrier congestion. We recommend ordering early if you want your shirt ready for match day. International holidays: our distribution network operates internationally, so transit times depend on the global calendar. Delays beyond our control may occur during high-volume periods and holidays that temporarily halt customs or transport, such as Christmas, Black Friday, national holidays in transit countries and especially Chinese New Year. Thank you for your patience during these periods; your order will always reach you safely.", "Versión": "Version", "Camiseta": "Shirt", "Local": "Home", "Visitante": "Away", "Modelo retro": "Retro model", "Nombre para la espalda (incluido)": "Name on the back (included)", "Ej: RODRI": "E.g. RODRI", "Ej: 9": "E.g. 9", "Dorsal (incluido)": "Number (included)", "Talla": "Size", "Niño 8": "Kids 8", "Niño 10": "Kids 10", "Niño 12": "Kids 12", "Parches": "Patches", "¿Quieres añadir algún parche a la camiseta? Es opcional y sin coste adicional.": "Want to add a patch to the shirt? It's optional and free.", "Cantidad": "Quantity", "Precio": "Price", "Añadir al carrito": "Add to cart", "Actual ·": "Current ·", "Retro ·": "Retro ·", "Actual": "Current", "Retro": "Retro", "Parche del Mundial": "World Cup patch", "Ver selecciones": "See national teams", "Ver equipos": "See clubs", "Selección": "National team", "Las camisetas de este equipo llegarán pronto.": "This team's shirts are coming soon.", "No hay equipos con escudo y camiseta disponibles.": "No teams with crest and shirt available.", "Tu carrito": "Your cart", "Tu carrito está vacío. Elige tu camiseta y personalízala.": "Your cart is empty. Pick your shirt and customise it.", "Código de descuento": "Discount code", "Aplicar": "Apply", "Subtotal": "Subtotal", "Descuento por cantidad": "Bulk discount", "Equipos en competición": "Teams still competing", "Código": "Code", "Envío": "Shipping", "Recargo pedido pequeño": "Small order surcharge", "Total": "Total", "Quitar": "Remove", "Envío: 5 € en pedidos de menos de 6 camisetas. A partir de 6, envío gratis. Recargo por pedido pequeño: 5 € con 1 camiseta y 2 € con 2 camisetas. Ofertas por cantidad: 6 camisetas 130€ (150€ retro), 10 camisetas 200€ (240€ retro), 15 camisetas 330€ (400€ retro).": "Shipping: €5 on orders of fewer than 6 shirts. From 6, shipping is free. Small order surcharge: €5 with 1 shirt and €2 with 2 shirts. Bulk deals: 6 shirts €130 (€150 retro), 10 shirts €200 (€240 retro), 15 shirts €330 (€400 retro).", "Continuar con el envío": "Continue to shipping", "Datos de envío y contacto": "Shipping and contact details", "Nombre completo": "Full name", "Dirección de envío": "Shipping address", "Calle, número, piso, ciudad, CP": "Street, number, flat, city, postcode", "Teléfono de contacto": "Contact phone", "Email (te enviaremos el ticket de compra)": "Email (we'll send you the receipt)", "para el justificante del pedido": "for your order receipt", "¿Cómo quieres pagar?": "How do you want to pay?", "Tarjeta, Apple Pay, Google Pay y más": "Card, Apple Pay, Google Pay and more", "PayPal o transferencia": "PayPal or bank transfer", "Métodos de pago: PayPal o transferencia": "Payment methods: PayPal or bank transfer", "Opción 1 · PayPal:": "Option 1 · PayPal:", "envía el importe total por PayPal a": "send the total amount via PayPal to", ". Al enviar el dinero no pongas ningún concepto ni mensaje.": ". Don't add any reference or message when sending the money.", "Opción 2 · Transferencia por IBAN:": "Option 2 · Bank transfer (IBAN):", "también puedes pagar por transferencia bancaria. El número de IBAN te llegará al correo del pedido (escribe tu email arriba para recibirlo).": "you can also pay by bank transfer. The IBAN will be sent to your order email (enter your email above to receive it).", "también puedes pagar por transferencia bancaria. El número de IBAN te llegará al correo del pedido (escribe tu email en el formulario para recibirlo).": "you can also pay by bank transfer. The IBAN will be sent to your order email (enter your email in the form to receive it).", "Después, manda el": "Then send the", "comprobante de pago": "payment receipt", "y la": "and the", "captura o el número de pedido": "screenshot or order number", "a ese mismo correo:": "to that same email:", "Enviar pedido": "Place order", "Ir a pagar con tarjeta": "Pay by card", "Dinos cuántos sois y cuántas camisetas necesitáis de cada talla. Nosotros nos encargamos de sortear y preparar las camisetas.": "Tell us how many of you there are and how many shirts you need in each size. We'll take care of the draw and prepare the shirts.", "¿Cuántas personas sois?": "How many people are you?", "Pedido del amigo invisible": "Secret Santa order", "Indica cuántas camisetas quieres de cada talla. Las camisetas serán elegidas aleatoriamente por nosotros.": "Tell us how many shirts you want in each size. We will choose the shirts at random.", "Cantidad por talla": "Quantity per size", "Indicaciones del pedido": "Order notes", "Las camisetas serán elegidas aleatoriamente por nosotros. No es necesario indicar equipo, nombre ni dorsal.": "We will choose the shirts at random. No need to specify team, name or number.", "Selecciona únicamente las tallas y cantidades que quieras recibir. Nosotros nos encargaremos de preparar las camisetas al azar.": "Only select the sizes and quantities you want to receive. We'll prepare the shirts at random.", "Observaciones o preferencias (opcional)": "Comments or preferences (optional)", "Ej: no queremos camisetas de grandes ligas, o preferimos evitar el Real Madrid...": "E.g. we don't want shirts from big leagues, or we'd rather avoid Real Madrid...", "Nombre de quien hace el pedido": "Name of the person ordering", "Email de contacto": "Contact email", "tú@email.com": "you@email.com", "Calle, número, piso, código postal, ciudad": "Street, number, flat, postcode, city", "Abrir chat de soporte": "Open support chat", "Síguenos en Instagram": "Follow us on Instagram", "Soporte TrakeKits": "TrakeKits support", "Mensajes privados · te respondemos lo antes posible": "Private messages · we'll reply as soon as possible", "Tu nombre (opcional)": "Your name (optional)", "Email para avisarte (opcional)": "Email to notify you (optional)", "Escribe tu mensaje...": "Type your message...", "Enviar": "Send", "Añade al menos una camiseta para poder enviar el pedido.": "Add at least one shirt to place your order.", "Escribe un código de descuento.": "Enter a discount code.", "Añade camisetas antes de aplicar un código.": "Add shirts before applying a code.", "Comprobando código...": "Checking code...", "No se pudo comprobar el código.": "The code could not be checked.", "Error de conexión. Inténtalo de nuevo.": "Connection error. Please try again.", "Después, mándanos el comprobante y el número de pedido a trakeballer@gmail.com.": "Then send us the receipt and the order number at trakeballer@gmail.com.", "Enviando pedido...": "Sending order...", "No se pudo enviar el pedido.": "The order could not be sent.", "Amigo invisible (camiseta al azar)": "Secret Santa (random shirt)", "Indica la cantidad de camisetas que necesitas en al menos una talla.": "Enter the number of shirts you need in at least one size.", "Indica tu nombre y un teléfono o email de contacto.": "Enter your name and a contact phone or email.", "Indica la dirección de envío.": "Enter the shipping address.", "Cuéntanos qué camiseta te falta.": "Tell us which shirt is missing.", "Enviando sugerencia...": "Sending suggestion...", "¡Gracias! Hemos recibido tu sugerencia.": "Thanks! We've received your suggestion.", "No se pudo enviar la sugerencia.": "The suggestion could not be sent.", "No hemos encontrado ninguna camiseta con ese nombre.": "We couldn't find any shirt with that name.", "Todavía no hay reseñas. ¡Sé el primero en dejar la tuya!": "No reviews yet. Be the first to leave one!", "No se han podido cargar las reseñas ahora mismo.": "Reviews couldn't be loaded right now.", "Rellena tu nombre y tu opinión.": "Fill in your name and your review.", "Elige una valoración de 1 a 5 estrellas.": "Choose a rating from 1 to 5 stars.", "Enviando reseña...": "Sending review...", "¡Gracias por tu reseña!": "Thanks for your review!", "No se pudo enviar la reseña.": "The review could not be sent.", "✅ ¡Pago completado!": "✅ Payment completed!", "Pago cancelado.": "Payment cancelled.", "No se ha cobrado nada. Tus camisetas siguen en el carrito: puedes intentarlo de nuevo cuando quieras.": "You haven't been charged. Your shirts are still in the cart: you can try again whenever you like.", "En competición": "Still competing", "Ahora mismo no hay equipos con descuento.": "There are no discounted teams right now.", "vacío": "empty", "El importe del pedido es demasiado bajo para pagar con tarjeta": "The order amount is too low to pay by card", "Ver precios en otra moneda": "See prices in another currency", "Cambiar idioma": "Change language", "Cuéntanos tu nombre.": "Tell us your name.", "Cuéntanos tu opinión.": "Tell us your opinion.", "Código no encontrado.": "Code not found.", "Datos no válidos.": "Invalid data.", "Demasiadas consultas.": "Too many requests.", "Demasiados intentos. Espera unos minutos.": "Too many attempts. Please wait a few minutes.", "El código de descuento no es válido. Quítalo o revísalo e inténtalo de nuevo.": "The discount code is not valid. Remove it or check it and try again.", "El pago con tarjeta no está disponible ahora mismo. Elige PayPal o transferencia.": "Card payment isn't available right now. Choose PayPal or bank transfer.", "El pedido no tiene artículos.": "The order has no items.", "Ese código de descuento no es válido.": "That discount code is not valid.", "Ese email no parece válido. Revísalo o déjalo en blanco.": "That email doesn't look valid. Check it or leave it blank.", "Estás enviando demasiados mensajes. Espera unos minutos.": "You're sending too many messages. Please wait a few minutes.", "Escribe un mensaje.": "Type a message.", "Faltan datos de contacto.": "Contact details are missing.", "No se pudo abrir el pago con tarjeta. Inténtalo de nuevo o elige PayPal / transferencia.": "Card payment couldn't be opened. Try again or choose PayPal / bank transfer.", "No se pudo comprobar el código. Inténtalo de nuevo.": "The code couldn't be checked. Please try again.", "No se pudo procesar el pedido.": "The order couldn't be processed.", "No se pudo registrar el pedido por un fallo del servidor. Escríbenos a trakeballer@gmail.com con tu pedido.": "The order couldn't be registered due to a server error. Email us at trakeballer@gmail.com with your order.", "No se pudo registrar el pedido por un fallo del servidor. Inténtalo de nuevo en un momento o elige PayPal / transferencia.": "The order couldn't be registered due to a server error. Try again in a moment or choose PayPal / bank transfer.", "Petición no válida.": "Invalid request.", "Error interno al enviar la reseña.": "Internal error sending the review.", "Error interno al enviar la sugerencia.": "Internal error sending the suggestion.", "Error interno al leer las reseñas.": "Internal error loading reviews."}, "F": [["oferta por cantidad aplicada, antes", "bulk deal applied, was"], ["por seguir vivo en", "for still competing in"], ["oferta por cantidad", "bulk deal"], ["equipos en competición", "teams still competing"], ["Descuentos aplicados:", "Discounts applied:"], ["Se aplica solo al añadirla al carrito.", "Applied automatically when added to the cart."], ["Camiseta retro", "Retro shirt"], ["Camiseta", "Shirt"], ["Escudo de", "Crest of"], ["Logo de", "Logo of"], ["camisetas", "shirts"], ["camiseta", "shirt"], ["equipos", "clubs"], ["equipo", "club"], ["ligas", "leagues"], ["liga", "league"], ["selecciones", "national teams"], ["Talla", "Size"], ["Visitante", "Away"], ["visitante", "away"], ["Local", "Home"], ["local", "home"], ["Actual", "Current"], ["Selección", "National team"], ["Próximamente", "Coming soon"], ["Niño", "Kids"], ["persona(s)", "person(s)"], [" y ", " and "], ["Tercera", "Third"], ["tercera", "third"]], "S": [["Puedes pagar por PayPal enviando el importe a trakeballer@gmail.com (sin poner concepto) o por transferencia bancaria: el IBAN te llegará al correo del pedido (si has puesto tu email) y tienes que poner el número de pedido como concepto.", "You can pay via PayPal by sending the amount to trakeballer@gmail.com (without any reference) or by bank transfer: the IBAN will be sent to your order email (if you entered one) and you must use the order number as the transfer reference."], ["Después, mándanos el comprobante y el número de pedido a trakeballer@gmail.com.", "Then send us the receipt and the order number at trakeballer@gmail.com."], ["Total a pagar:", "Total to pay:"], ["Descuentos aplicados:", "Discounts applied:"]]};
+  var D = DIC.D, S = DIC.S;
+
+  // ----- Países: nombres en español -> inglés, sacados del propio navegador -----
+  var PAISES = { 'Inglaterra': 'England', 'Escocia': 'Scotland', 'Gales': 'Wales', 'Irlanda del Norte': 'Northern Ireland', 'Paises Bajos': 'Netherlands', 'República Checa (Chequia)': 'Czech Republic' };
+  try {
+    var dnEs = new Intl.DisplayNames(['es'], { type: 'region' }), dnEn = new Intl.DisplayNames(['en'], { type: 'region' });
+    var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    for (var i = 0; i < 26; i++) for (var j = 0; j < 26; j++) {
+      var c = A[i] + A[j], es, en;
+      try { es = dnEs.of(c); en = dnEn.of(c); } catch (e) { continue; }
+      if (!es || es === c || es === en || /\d/.test(es)) continue;
+      if (!PAISES[es]) PAISES[es] = en;
+      var sinTilde = es.normalize('NFD').replace(/[̀-ͯ]/g, '');
+      if (!PAISES[sinTilde]) PAISES[sinTilde] = en;
+    }
+  } catch (e) {}
+  ['Arabia Saudí:Saudi Arabia', 'Estados Unidos:United States', 'Países Bajos:Netherlands', 'Corea del Sur:South Korea', 'Costa de Marfil:Ivory Coast', 'Chequia:Czechia', 'Turquía:Türkiye', 'Curazao:Curaçao', 'Malí:Mali', 'República del Congo - Brazzaville:Republic of the Congo']
+    .forEach(function (x) { var p = x.split(':'); PAISES[p[0]] = p[1]; });
+  Object.keys(PAISES).forEach(function (k) { if (D[k] === undefined) D[k] = PAISES[k]; });
+  window.tkPaisesEsEn = PAISES;
+
+  function escapar(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  // trozos por palabra completa: países y palabras sueltas
+  var TROZOS = {};
+  Object.keys(PAISES).forEach(function (k) { if (k.length > 3) TROZOS[k] = PAISES[k]; });
+  DIC.F.forEach(function (f) { if (f[0].trim() === f[0]) TROZOS[f[0]] = f[1]; });
+  var claves = Object.keys(TROZOS).sort(function (a, b) { return b.length - a.length; });
+  var RE_TROZOS = null;
+  try { RE_TROZOS = new RegExp('(^|[^\\p{L}])(' + claves.map(escapar).join('|') + ')(?=[^\\p{L}]|$)', 'gu'); } catch (e) {}
+
+  var PATRONES = [
+    [/^Código (.+) aplicado \((.+) de descuento\)\.$/, 'Code $1 applied ($2 off).'],
+    [/^Se ha quitado el código (.+): requiere un mínimo de (\d+) camisetas y ahora tienes (\d+)\.$/, 'Code $1 was removed: it requires at least $2 shirts and you now have $3.'],
+    [/^¡Pedido #(\S+) enviado!/, 'Order #$1 sent!'],
+    [/^Pedido #(\S+) creado\. Te llevamos al pago seguro con tarjeta\.\.\.$/, 'Order #$1 created. Taking you to secure card payment...'],
+    [/^Tu pedido(.*) está pagado\. Te llegará un correo con el justificante y te avisaremos con el código de seguimiento cuando lo enviemos\.$/, 'Your order$1 is paid. You will get an email with the receipt, and we will send you the tracking code when it ships.'],
+    [/^No hemos podido confirmar si tu pedido se envió(.*)\. Antes de repetirlo, revisa tu correo o escríbenos a (\S+) con tu nombre\.$/, "We couldn't confirm whether your order went through$1. Before trying again, check your email or write to us at $2 with your name."],
+    [/^Para pedidos de más de (\d+) camisetas escríbenos a (\S+)\.$/, 'For orders of more than $1 shirts, email us at $2.'],
+    [/^Equipos en competición \(-(\d+)%\)$/, 'Teams still competing (-$1%)'],
+    [/^🔥 -(\d+)% en los equipos que siguen vivos$/, '🔥 -$1% on teams still competing'],
+    [/^🔥 En competición -(\d+)%$/, '🔥 Still competing -$1%'],
+    [/^Camisetas de los equipos que siguen vivos, con un (\d+)% de descuento aplicado automáticamente en el carrito\. La lista se actualiza cada jornada\.$/, 'Shirts of teams still competing, with a $1% discount applied automatically in the cart. The list is updated every matchday.'],
+    [/^🔥 Camisetas de fútbol con un (\d+)% de descuento en los equipos que siguen vivos en (.+)\. Mira:$/, '🔥 Football shirts with $1% off for teams still competing in $2. Take a look:'],
+    [/^Sigue vivo en: (.+)$/, 'Still competing in: $1'],
+    [/^(\d+) de 5 estrellas$/, '$1 out of 5 stars'],
+    [/^(\d+) ligas · (\d+) equipos$/, '$1 leagues · $2 clubs'],
+    [/^(\d+) selecciones$/, '$1 national teams'],
+    [/^(\d+) camisetas?$/, function (m, n) { return n + (n === '1' ? ' shirt' : ' shirts'); }],
+    [/^Recargo por pedido pequeño/, 'Small order surcharge']
+  ];
+
+  var NO_TOCAR = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1, CODE: 1 };
+  var SALTAR = '#tk-chat-messages, .resena p, .resena__cabecera strong, [data-no-traducir]';
+  var hechos = new WeakMap();
+
+  function traducir(texto) {
+    var k = texto.replace(/\s+/g, ' ').trim();
+    if (!k || !/[A-Za-zÀ-ÿ]/.test(k)) return null;
+    if (D[k] !== undefined) return D[k];
+    for (var i = 0; i < PATRONES.length; i++) {
+      if (PATRONES[i][0].test(k)) return k.replace(PATRONES[i][0], PATRONES[i][1]);
+    }
+    var t = k, cambiado = false;
+    S.forEach(function (s) { if (t.indexOf(s[0]) >= 0) { t = t.split(s[0]).join(s[1]); cambiado = true; } });
+    if (k.length <= 160 && RE_TROZOS) {
+      var t2 = t.replace(RE_TROZOS, function (m, antes, palabra) { return antes + TROZOS[palabra]; }).replace(/ y /g, ' and ');
+      if (t2 !== t) { t = t2; cambiado = true; }
+    }
+    return cambiado ? t : null;
+  }
+
+  function saltar(el) {
+    for (var e = el; e && e !== document.body; e = e.parentNode) {
+      if (e.nodeType === 1 && NO_TOCAR[e.tagName]) return true;
+    }
+    return !!(el && el.closest && el.closest(SALTAR));
+  }
+
+  function nodoTexto(n) {
+    var v = n.nodeValue;
+    if (!v || hechos.get(n) === v) return;
+    var padre = n.parentNode;
+    if (!padre || saltar(padre)) return;
+    var t = traducir(v);
+    if (t === null) return;
+    var ini = v.match(/^\s*/)[0], fin = v.match(/\s*$/)[0];
+    var nuevo = ini + t + fin;
+    hechos.set(n, nuevo);
+    if (padre.id && padre.childNodes.length === 1) padre.setAttribute('data-tk-es', v.trim());
+    if (nuevo !== v) n.nodeValue = nuevo;
+  }
+
+  var ATRIBUTOS = ['placeholder', 'aria-label', 'title', 'alt'];
+  function atributos(el) {
+    if (el.closest && el.closest(SALTAR)) return;
+    ATRIBUTOS.forEach(function (a) {
+      var v = el.getAttribute(a);
+      if (!v) return;
+      var t = traducir(v);
+      if (t !== null && t !== v) el.setAttribute(a, t);
+    });
+  }
+
+  function recorrer(raiz) {
+    if (!raiz) return;
+    if (raiz.nodeType === 3) { nodoTexto(raiz); return; }
+    if (raiz.nodeType !== 1 || NO_TOCAR[raiz.tagName]) return;
+    atributos(raiz);
+    raiz.querySelectorAll('[placeholder],[aria-label],[title],[alt]').forEach(atributos);
+    var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null), lista = [], n;
+    while ((n = w.nextNode())) lista.push(n);
+    lista.forEach(nodoTexto);
+  }
+
+  document.title = 'TrakeKits — Football Shirt Shop';
+  var meta = document.querySelector('meta[name="description"]');
+  if (meta) meta.setAttribute('content', 'Current and retro football shirts of clubs and national teams, customised with your name and number. Order yours at TrakeKits.');
+
+  recorrer(document.body);
+  new MutationObserver(function (cambios) {
+    cambios.forEach(function (c) {
+      if (c.type === 'characterData') nodoTexto(c.target);
+      else if (c.type === 'attributes') atributos(c.target);
+      else c.addedNodes.forEach(recorrer);
+    });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATRIBUTOS });
+
+  // Búsqueda en inglés: "germany" también encuentra "Alemania"
+  var EN_ES = [];
+  Object.keys(PAISES).forEach(function (es) { EN_ES.push([PAISES[es].toLowerCase(), es.toLowerCase()]); });
+  [['bayern munich', 'bayern de múnich'], ['inter milan', 'inter de milán'], ['marseille', 'marsella'], ['home', 'local'], ['away', 'visitante']]
+    .forEach(function (p) { EN_ES.push(p); });
+  window.tkVariantesBusqueda = function (q) {
+    var v = [q];
+    EN_ES.forEach(function (p) {
+      if (q.length >= 3 && p[0].indexOf(q) === 0) v.push(p[1]);
+      else if (q.indexOf(p[0]) >= 0) v.push(q.split(p[0]).join(p[1]));
+    });
+    return v;
+  };
+
+  document.addEventListener('DOMContentLoaded', function () { document.documentElement.className += ' tk-listo'; });
+  window.addEventListener('load', function () { document.documentElement.className += ' tk-listo'; });
+})();
+</script>
+
+<script src="js/app.js?v=trakekits4"></script>
+<script>
+/* Fila de escudos: abre el buscador con ese equipo */
+document.querySelectorAll('[data-k5-buscar]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var input = document.getElementById('inputBuscador');
+    if (!input) return;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // después del clic (si no, el "clic fuera del buscador" borraría los resultados)
+    setTimeout(function () {
+      input.value = b.getAttribute('data-k5-buscar');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus({ preventScroll: true });
+    }, 0);
+  });
+});
+</script>
 <script>
 /* TrakeKits v5: botones de la barra de categorías y pie, y buscador siempre visible */
 document.querySelectorAll('[data-k5-click]').forEach(function (b) {
@@ -2783,6 +3046,12 @@ document.querySelectorAll('[data-k5-click]').forEach(function (b) {
     PHP: 'Peso filipino', IDR: 'Rupia indonesia', THB: 'Baht', MYR: 'Ringgit', SGD: 'Dólar de Singapur', HKD: 'Dólar de Hong Kong'
   };
   var NO_TOCAR = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, S: 1, DEL: 1, TITLE: 1, NOSCRIPT: 1 };
+  function nombreMoneda(m) {
+    if (window.tkIdioma === 'en') {
+      try { return new Intl.DisplayNames(['en'], { type: 'currency' }).of(m); } catch (e) { return m; }
+    }
+    return NOMBRES[m] || m;
+  }
   var RE = /(-?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|-?\d+(?:[.,]\d{1,2})?)\s?€/g;
   var tasas = null, moneda = 'EUR', fmt = null, obs = null;
 
@@ -2807,7 +3076,7 @@ document.querySelectorAll('[data-k5-click]').forEach(function (b) {
   }
   function convertirTexto(nodo) {
     var txt = nodo.nodeValue;
-    if (!txt || txt.indexOf('€') < 0 || saltar(nodo)) return;
+    if (!nodo.parentNode || !txt || txt.indexOf('€') < 0 || saltar(nodo)) return;
     RE.lastIndex = 0;
     if (!RE.test(txt)) return;
     RE.lastIndex = 0;
@@ -2859,7 +3128,13 @@ document.querySelectorAll('[data-k5-click]').forEach(function (b) {
     var r = tasas[moneda];
     var opc = function (dec) { return { style: 'currency', currency: moneda, maximumFractionDigits: dec, minimumFractionDigits: dec, useGrouping: 'always' }; };
     fmt = { dec: new Intl.NumberFormat('es-ES', opc(2)), ent: new Intl.NumberFormat('es-ES', opc(0)) };
-    if (nota) { nota.hidden = false; nota.textContent = 'Se cobra en euros (EUR). Lo que ves en ' + (NOMBRES[moneda] || moneda) + ' es orientativo: tu banco aplica su propio cambio.'; }
+    if (nota) {
+      nota.hidden = false;
+      nota.textContent = window.tkIdioma === 'en'
+        ? 'You are charged in euros (EUR). The ' + nombreMoneda(moneda) + ' amount is approximate: your bank applies its own exchange rate.'
+        : 'Se cobra en euros (EUR). Lo que ves en ' + nombreMoneda(moneda) + ' es orientativo: tu banco aplica su propio cambio.';
+      nota.setAttribute('data-no-traducir', '');
+    }
     recorrer(document.body);
     obs = new MutationObserver(function (cambios) {
       cambios.forEach(function (c) {
@@ -2878,7 +3153,7 @@ document.querySelectorAll('[data-k5-click]').forEach(function (b) {
     var sel = lab.querySelector('select');
     Object.keys(NOMBRES).filter(function (m) { return tasas[m]; }).forEach(function (m) {
       var o = document.createElement('option');
-      o.value = m; o.textContent = m + ' · ' + NOMBRES[m];
+      o.value = m; o.textContent = m + ' · ' + nombreMoneda(m);
       sel.appendChild(o);
     });
     sel.addEventListener('change', function () { aplicar(sel.value); });
@@ -2890,6 +3165,7 @@ document.querySelectorAll('[data-k5-click]').forEach(function (b) {
       if (!linea) return;
       var p = document.createElement('p');
       p.className = 'k5-nota-moneda';
+      p.setAttribute('data-no-traducir', '');
       if (i === 0) p.id = 'k5NotaMoneda';
       p.hidden = true;
       linea.insertAdjacentElement('afterend', p);
@@ -2957,13 +3233,13 @@ document.querySelectorAll('[data-k5-click]').forEach(function (b) {
   function nombreProducto() {
     var tipo = document.querySelector('#prodTipo button.activo');
     var esRetro = tipo && tipo.getAttribute('data-tipo') === 'retro';
-    return (nombre ? nombre.textContent : '') + (esRetro ? ' (retro)' : '');
+    return (nombre ? (nombre.getAttribute('data-tk-es') || nombre.textContent) : '') + (esRetro ? ' (retro)' : '');
   }
   if (overlay && nombre) {
     new MutationObserver(function () {
       if (!overlay.classList.contains('abierto')) return;
       setTimeout(function () {
-        var n = (nombre.textContent || '').trim();
+        var n = (nombre.getAttribute('data-tk-es') || nombre.textContent || '').trim();
         if (!n || (n === ultimaVista && Date.now() - ultimaHora < 60000)) return;
         ultimaVista = n; ultimaHora = Date.now();
         enviar('vista', n);

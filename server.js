@@ -1435,7 +1435,7 @@ async function crearSesionPago(pedido) {
 
   return llamarStripe('POST', '/checkout/sessions', {
     mode: 'payment',
-    locale: 'es',
+    locale: pedido.idioma === 'en' ? 'en' : 'es',
     client_reference_id: String(pedido.id),
     customer_email: emailValido ? email : undefined,
     metadata: { pedidoId: String(pedido.id) },

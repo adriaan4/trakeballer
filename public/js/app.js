@@ -2044,6 +2044,7 @@ function irAPagar(data, estado) {
      servidor NO duplica el pedido.
    - Si falla, el mensaje incluye el motivo técnico para poder diagnosticarlo. */
 async function enviarPedidoAlServidor(pedido) {
+  pedido.idioma = window.tkIdioma === 'en' ? 'en' : 'es'; // para la página de pago de Stripe
   pedido.idCliente = (window.crypto && crypto.randomUUID)
     ? crypto.randomUUID()
     : 'p' + Date.now() + Math.random().toString(36).slice(2, 10);
@@ -2473,7 +2474,12 @@ if (formSugerencia) {
       resultados.innerHTML = '';
       return;
     }
-    const encontrados = indice.filter(it => (it.nombreBusqueda || it.producto.nombre).toLowerCase().includes(q)).slice(0, 20);
+    // En inglés también vale "germany", "spain"... (window.tkVariantesBusqueda lo pone index.html)
+    const variantes = window.tkVariantesBusqueda ? window.tkVariantesBusqueda(q) : [q];
+    const encontrados = indice.filter(it => {
+      const texto = (it.nombreBusqueda || it.producto.nombre).toLowerCase();
+      return variantes.some(v => texto.includes(v));
+    }).slice(0, 20);
     if (encontrados.length === 0) {
       resultados.innerHTML = '<p class="search-resultados__vacio">No hemos encontrado ninguna camiseta con ese nombre.</p>';
       return;
