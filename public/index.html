@@ -1343,6 +1343,13 @@ main.k5 .hub__card,main.k5 .resena{animation:none!important}
 #vistaCat #vistaCerrar{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
 #vistaCat .vista__bar h2{font-family:'Barlow Condensed',sans-serif;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:680px){#vistaCat .vista__bar h2{font-size:18px}#vistaCat .vista__btn{padding:0 12px;font-size:13px}}
+/* Conversor de monedas */
+.k5-moneda{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:4px 6px 4px 12px;border-radius:999px;background:var(--k5-gris);border:1px solid var(--k5-linea);font-size:14px}
+.k5-moneda select{border:none;background:transparent;font:inherit;font-weight:700;color:var(--k5-azul);cursor:pointer;max-width:190px;padding:4px 2px}
+.k5-precio{white-space:nowrap}
+.k5-mon{display:inline-block;margin-left:6px;font-size:.78em;font-weight:600;opacity:.72;white-space:nowrap}
+.k5-nota-moneda{margin:6px 0 10px;padding:8px 12px;border-radius:10px;background:#FFF4EC;color:#7A3410;font-size:13px;line-height:1.4}
+@media (max-width:680px){.k5-moneda{margin-left:0}.k5-moneda select{max-width:150px}}
 </style>
 </head>
 <body>
@@ -2247,7 +2254,7 @@ Nuestra red de distribución opera a nivel internacional, por lo que los tiempos
   </div>
 </div>
 
-<script src="js/app.js?v=trakekits2"></script>
+<script src="js/app.js?v=trakekits3"></script>
 <script>
 /* TrakeKits v5: botones de la barra de categorías y pie, y buscador siempre visible */
 document.querySelectorAll('[data-k5-click]').forEach(function (b) {
@@ -2754,6 +2761,219 @@ document.querySelectorAll('[data-k5-click]').forEach(function (b) {
     // Si ya hay conversación, comprobamos de vez en cuando si hay respuesta nueva (punto rojo).
     if (token) { consultar(); programar(); }
   })();
+</script>
+
+<script>
+/* =========================================================
+   TrakeKits: conversor de monedas (informativo)
+   Pone al lado de cada precio en euros lo que es en la moneda del visitante.
+   El cobro sigue siendo siempre en euros.
+========================================================= */
+(function () {
+  var NOMBRES = {
+    EUR: 'Euro', USD: 'Dólar EE. UU.', GBP: 'Libra', CHF: 'Franco suizo', MXN: 'Peso mexicano', ARS: 'Peso argentino',
+    COP: 'Peso colombiano', CLP: 'Peso chileno', PEN: 'Sol peruano', UYU: 'Peso uruguayo', PYG: 'Guaraní', BOB: 'Boliviano',
+    DOP: 'Peso dominicano', GTQ: 'Quetzal', HNL: 'Lempira', NIO: 'Córdoba', CRC: 'Colón', BRL: 'Real brasileño',
+    CAD: 'Dólar canadiense', AUD: 'Dólar australiano', NZD: 'Dólar neozelandés', JPY: 'Yen', CNY: 'Yuan', KRW: 'Won', INR: 'Rupia india',
+    MAD: 'Dírham marroquí', DZD: 'Dinar argelino', TND: 'Dinar tunecino', EGP: 'Libra egipcia', NGN: 'Naira', ZAR: 'Rand',
+    XOF: 'Franco CFA (BCEAO)', XAF: 'Franco CFA (BEAC)', SEK: 'Corona sueca', NOK: 'Corona noruega', DKK: 'Corona danesa',
+    ISK: 'Corona islandesa', PLN: 'Esloti', CZK: 'Corona checa', HUF: 'Forinto', RON: 'Leu rumano', BGN: 'Lev', RSD: 'Dinar serbio',
+    BAM: 'Marco bosnio', MKD: 'Denar', ALL: 'Lek', UAH: 'Grivna', MDL: 'Leu moldavo', GEL: 'Lari', AMD: 'Dram', TRY: 'Lira turca',
+    RUB: 'Rublo', AED: 'Dírham EAU', SAR: 'Riyal saudí', QAR: 'Riyal catarí', KWD: 'Dinar kuwaití', ILS: 'Séquel',
+    PHP: 'Peso filipino', IDR: 'Rupia indonesia', THB: 'Baht', MYR: 'Ringgit', SGD: 'Dólar de Singapur', HKD: 'Dólar de Hong Kong'
+  };
+  var NO_TOCAR = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, S: 1, DEL: 1, TITLE: 1, NOSCRIPT: 1 };
+  var RE = /(-?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|-?\d+(?:[.,]\d{1,2})?)\s?€/g;
+  var tasas = null, moneda = 'EUR', fmt = null, obs = null;
+
+  function formatear(v) {
+    // Importes grandes sin céntimos para que se lean mejor (2.730 MXN, 28.750 ARS)
+    return (Math.abs(v) >= 1000 || tasas[moneda] >= 50 ? fmt.ent : fmt.dec).format(v);
+  }
+  function aNumero(t) {
+    t = t.replace(/\s/g, '');
+    if (t.indexOf(',') >= 0) return parseFloat(t.replace(/\./g, '').replace(',', '.'));
+    if (/\.\d{3}$/.test(t)) return parseFloat(t.replace(/\./g, ''));
+    return parseFloat(t);
+  }
+  function saltar(nodo) {
+    for (var el = nodo.parentNode; el && el !== document.body; el = el.parentNode) {
+      if (el.nodeType !== 1) continue;
+      if (NO_TOCAR[el.tagName] || el.isContentEditable) return true;
+      if (el.classList && (el.classList.contains('k5-precio') || el.classList.contains('k5-mon'))) return true;
+      if (el.hasAttribute && el.hasAttribute('data-sin-moneda')) return true;
+    }
+    return false;
+  }
+  function convertirTexto(nodo) {
+    var txt = nodo.nodeValue;
+    if (!txt || txt.indexOf('€') < 0 || saltar(nodo)) return;
+    RE.lastIndex = 0;
+    if (!RE.test(txt)) return;
+    RE.lastIndex = 0;
+    var frag = document.createDocumentFragment(), ultimo = 0, m;
+    while ((m = RE.exec(txt))) {
+      var eur = aNumero(m[1]);
+      if (isNaN(eur)) continue;
+      if (m.index > ultimo) frag.appendChild(document.createTextNode(txt.slice(ultimo, m.index)));
+      var envoltorio = document.createElement('span');
+      envoltorio.className = 'k5-precio';
+      envoltorio.appendChild(document.createTextNode(m[0]));
+      var mon = document.createElement('span');
+      mon.className = 'k5-mon';
+      mon.setAttribute('data-eur', String(eur));
+      mon.textContent = '≈ ' + formatear(eur * tasas[moneda]);
+      envoltorio.appendChild(mon);
+      frag.appendChild(envoltorio);
+      ultimo = m.index + m[0].length;
+    }
+    if (ultimo === 0) return;
+    if (ultimo < txt.length) frag.appendChild(document.createTextNode(txt.slice(ultimo)));
+    nodo.parentNode.replaceChild(frag, nodo);
+  }
+  function recorrer(raiz) {
+    if (!raiz) return;
+    if (raiz.nodeType === 3) { convertirTexto(raiz); return; }
+    if (raiz.nodeType !== 1 || NO_TOCAR[raiz.tagName]) return;
+    var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null), lista = [], n;
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf('€') >= 0) lista.push(n);
+    lista.forEach(convertirTexto);
+  }
+  function quitarTodo() {
+    document.querySelectorAll('.k5-precio').forEach(function (p) {
+      var mon = p.querySelector('.k5-mon');
+      if (mon) mon.remove();
+      p.replaceWith(document.createTextNode(p.textContent));
+    });
+    document.body.normalize();
+  }
+  function aplicar(nueva) {
+    moneda = (tasas && tasas[nueva]) ? nueva : 'EUR';
+    try { localStorage.setItem('tkMoneda', moneda); } catch (_) {}
+    var sel = document.getElementById('k5Moneda');
+    if (sel) sel.value = moneda;
+    if (obs) obs.disconnect();
+    quitarTodo();
+    var nota = document.getElementById('k5NotaMoneda');
+    if (moneda === 'EUR') { if (nota) nota.hidden = true; return; }
+    var r = tasas[moneda];
+    var opc = function (dec) { return { style: 'currency', currency: moneda, maximumFractionDigits: dec, minimumFractionDigits: dec, useGrouping: 'always' }; };
+    fmt = { dec: new Intl.NumberFormat('es-ES', opc(2)), ent: new Intl.NumberFormat('es-ES', opc(0)) };
+    if (nota) { nota.hidden = false; nota.textContent = 'Se cobra en euros (EUR). Lo que ves en ' + (NOMBRES[moneda] || moneda) + ' es orientativo: tu banco aplica su propio cambio.'; }
+    recorrer(document.body);
+    obs = new MutationObserver(function (cambios) {
+      cambios.forEach(function (c) {
+        if (c.type === 'characterData') convertirTexto(c.target);
+        else c.addedNodes.forEach(recorrer);
+      });
+    });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  function montarSelector() {
+    var nav = document.querySelector('.k5-nav');
+    if (!nav || document.getElementById('k5Moneda')) return;
+    var lab = document.createElement('label');
+    lab.className = 'k5-moneda';
+    lab.innerHTML = '<span aria-hidden="true">💱</span><select id="k5Moneda" aria-label="Ver precios en otra moneda"></select>';
+    var sel = lab.querySelector('select');
+    Object.keys(NOMBRES).filter(function (m) { return tasas[m]; }).forEach(function (m) {
+      var o = document.createElement('option');
+      o.value = m; o.textContent = m + ' · ' + NOMBRES[m];
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', function () { aplicar(sel.value); });
+    nav.appendChild(lab);
+    // Aviso en el carrito y en el amigo invisible
+    ['resTotal', 'amigoResTotal'].forEach(function (id, i) {
+      var total = document.getElementById(id);
+      var linea = total && total.closest('.resumen-linea');
+      if (!linea) return;
+      var p = document.createElement('p');
+      p.className = 'k5-nota-moneda';
+      if (i === 0) p.id = 'k5NotaMoneda';
+      p.hidden = true;
+      linea.insertAdjacentElement('afterend', p);
+    });
+  }
+  var nota2 = function () {
+    var a = document.getElementById('k5NotaMoneda');
+    document.querySelectorAll('.k5-nota-moneda').forEach(function (p) { p.hidden = a.hidden; p.textContent = a.textContent; });
+  };
+  var envio = document.getElementById('resEnvioNota');
+  if (envio) envio.setAttribute('data-sin-moneda', '');
+
+  var tz = '', idioma = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
+  idioma = navigator.language || '';
+  fetch('/api/moneda?tz=' + encodeURIComponent(tz) + '&idioma=' + encodeURIComponent(idioma))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.ok || !d.tasas) return;
+      tasas = d.tasas;
+      montarSelector();
+      var guardada = null;
+      try { guardada = localStorage.getItem('tkMoneda'); } catch (_) {}
+      aplicar(guardada || d.moneda || 'EUR');
+      nota2();
+      document.getElementById('k5Moneda').addEventListener('change', nota2);
+    })
+    .catch(function () {});
+})();
+
+/* =========================================================
+   TrakeKits: tracker anónimo de lo que busca y mira la gente
+   (se ve en trake_admin.html → "Lo más buscado"). No cuenta al admin.
+========================================================= */
+(function () {
+  try { if (localStorage.getItem('tbNoContarVisitas') === '1') return; } catch (_) {}
+  function enviar(tipo, texto) {
+    texto = String(texto || '').replace(/\s+/g, ' ').trim();
+    if (texto.length < 2) return;
+    var cuerpo = JSON.stringify({ tipo: tipo, texto: texto.slice(0, 70) });
+    try {
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/track', new Blob([cuerpo], { type: 'application/json' }));
+      else fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: cuerpo, keepalive: true });
+    } catch (_) {}
+  }
+  // 1) Lo que escriben en el buscador (cuando dejan de escribir 1,5 s)
+  var input = document.getElementById('inputBuscador');
+  var res = document.getElementById('searchResultados');
+  var temporizador = null, ultimaBusqueda = '';
+  if (input && res) {
+    input.addEventListener('input', function () {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(function () {
+        var q = input.value.trim().toLowerCase();
+        if (q.length < 3 || q === ultimaBusqueda) return;
+        ultimaBusqueda = q;
+        enviar(res.querySelector('.search-resultados__vacio') ? 'sinresultado' : 'busqueda', q);
+      }, 1500);
+    });
+  }
+  // 2) Camisetas que abren (ficha del producto)
+  var overlay = document.getElementById('overlayProducto');
+  var nombre = document.getElementById('prodNombre');
+  var ultimaVista = '', ultimaHora = 0;
+  function nombreProducto() {
+    var tipo = document.querySelector('#prodTipo button.activo');
+    var esRetro = tipo && tipo.getAttribute('data-tipo') === 'retro';
+    return (nombre ? nombre.textContent : '') + (esRetro ? ' (retro)' : '');
+  }
+  if (overlay && nombre) {
+    new MutationObserver(function () {
+      if (!overlay.classList.contains('abierto')) return;
+      setTimeout(function () {
+        var n = (nombre.textContent || '').trim();
+        if (!n || (n === ultimaVista && Date.now() - ultimaHora < 60000)) return;
+        ultimaVista = n; ultimaHora = Date.now();
+        enviar('vista', n);
+      }, 50);
+    }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+  }
+  // 3) Camisetas que añaden al carrito
+  var btn = document.getElementById('btnAnadirCarrito');
+  if (btn) btn.addEventListener('click', function () { enviar('carrito', nombreProducto()); }, true);
+})();
 </script>
 
 </body>

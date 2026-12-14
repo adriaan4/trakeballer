@@ -146,6 +146,7 @@
     <button id="tabBtnMensajes" onclick="verTab('mensajes')">💬 Mensajes<span id="badgeMensajes" class="tab-badge" style="display:none;"></span></button>
     <button id="tabBtnDescuentos" onclick="verTab('descuentos')">🏷️ Descuentos</button>
     <button id="tabBtnCompeticiones" onclick="verTab('competiciones')">🔥 Competiciones</button>
+    <button id="tabBtnBuscado" onclick="verTab('buscado')">🔎 Lo más buscado</button>
   </div>
 
   <div id="tabResumen">
@@ -217,6 +218,28 @@
     <div id="cLista"><p style="color:#888;">Cargando…</p></div>
     <button class="btn-listo" onclick="guardarCompeticiones()">💾 Guardar cambios</button>
     <span id="cMsg" style="font-size:0.88rem;margin-left:10px;"></span>
+  </div>
+
+  <div id="tabBuscado" style="display:none;">
+    <h1>Lo más buscado <button class="btn-pendiente" style="font-size:0.8rem;margin-left:8px;" onclick="cargarTracker()">↻ Actualizar</button></h1>
+    <div id="avisoTracker" style="display:none;background:#3b1d1d;border:1px solid #f87171;color:#fecaca;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:0.88rem;">
+      ⚠️ Sin almacenamiento persistente: estos datos se borran al redesplegar. Usa Upstash o DATA_DIR para que no se pierdan.
+    </div>
+    <div class="filtros" id="periodoTracker" style="margin:0 0 14px;">
+      <button data-periodo="1" onclick="cambiarPeriodoTracker('1')">Hoy</button>
+      <button data-periodo="ayer" onclick="cambiarPeriodoTracker('ayer')">Ayer</button>
+      <button data-periodo="7" class="activo" onclick="cambiarPeriodoTracker('7')">7 días</button>
+      <button data-periodo="30" onclick="cambiarPeriodoTracker('30')">30 días</button>
+      <button data-periodo="90" onclick="cambiarPeriodoTracker('90')">90 días</button>
+    </div>
+    <div class="tarjetas" id="tarjetasTracker"><div class="tarjeta"><small>Búsquedas</small><strong>…</strong></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
+      <div class="caja-panel" style="margin:0;"><h2>👕 Camisetas más vistas</h2><p class="nota-panel" style="margin:-4px 0 10px;">Veces que se ha abierto la ficha de cada camiseta.</p><div id="trVistas"></div></div>
+      <div class="caja-panel" style="margin:0;"><h2>🛒 Más añadidas al carrito</h2><p class="nota-panel" style="margin:-4px 0 10px;">Lo que de verdad quieren comprar.</p><div id="trCarrito"></div></div>
+      <div class="caja-panel" style="margin:0;"><h2>🔎 Lo que escriben en el buscador</h2><p class="nota-panel" style="margin:-4px 0 10px;">Palabras buscadas que sí encuentran camisetas.</p><div id="trBusquedas"></div></div>
+      <div class="caja-panel" style="margin:0;border-color:#7c2d12;"><h2>❌ Buscan y no tienes</h2><p class="nota-panel" style="margin:-4px 0 10px;">Búsquedas sin resultados: ideas de camisetas para añadir.</p><div id="trSinResultado"></div></div>
+    </div>
+    <p class="nota-panel">Datos anónimos. Se guardan 90 días. Lo que hagas tú desde este navegador no cuenta.</p>
   </div>
 
   <div id="tabDescuentos" style="display:none;">
@@ -673,7 +696,7 @@ const fmtPrecio = n => Number(n).toFixed(2).replace('.', ',') + ' €';
 const normTxt = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const slugEquipo = t => 'adm-' + normTxt(t).replace(/ /g, '-');
 
-const TABS = ['resumen', 'pedidos', 'camisetas', 'mensajes', 'descuentos', 'competiciones'];
+const TABS = ['resumen', 'pedidos', 'camisetas', 'mensajes', 'descuentos', 'competiciones', 'buscado'];
 
 function verTab(t) {
   TABS.forEach(nombre => {
@@ -687,6 +710,7 @@ function verTab(t) {
   if (t === 'mensajes') cargarConversaciones();
   if (t === 'descuentos') cargarDescuentos();
   if (t === 'competiciones') cargarCompeticionesPanel();
+  if (t === 'buscado') cargarTracker();
 }
 
 /* ---------------- COMPETICIONES ---------------- */
@@ -828,6 +852,45 @@ async function cargarVisitas() {
     pintarProcedencia();
   } catch (e) {
     document.getElementById('tarjetasVisitas').innerHTML = `<p style="color:#f87171;">No se pudieron cargar las visitas: ${esc(e.message)}</p>`;
+  }
+}
+
+/* ---------------- LO MÁS BUSCADO (tracker) ---------------- */
+let PERIODO_TRACKER = '7';
+
+function cambiarPeriodoTracker(p) {
+  PERIODO_TRACKER = p;
+  document.querySelectorAll('#periodoTracker button').forEach(b => b.classList.toggle('activo', b.dataset.periodo === p));
+  cargarTracker();
+}
+
+function listaTracker(lista, vacio) {
+  if (!lista || !lista.length) return `<p style="color:#888;margin:0;">${vacio}</p>`;
+  const max = Math.max(1, ...lista.map(x => x.veces));
+  return lista.map((x, i) => `
+    <div class="origen" style="grid-template-columns:24px minmax(0,1.4fr) 1fr 44px;">
+      <small style="color:#888;">${i + 1}</small>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(x.texto)}">${esc(x.texto)}</span>
+      <div class="pista"><div style="width:${(x.veces / max) * 100}%"></div></div>
+      <strong style="text-align:right;">${fmtNum(x.veces)}</strong></div>`).join('');
+}
+
+async function cargarTracker() {
+  try {
+    const d = await apiAdmin('/api/admin/tracker?dias=' + encodeURIComponent(PERIODO_TRACKER));
+    document.getElementById('avisoTracker').style.display = d.almacenamientoPersistente === false ? 'block' : 'none';
+    const t = d.totales || {};
+    document.getElementById('tarjetasTracker').innerHTML =
+      tarjeta('Fichas vistas', fmtNum(t.vistas || 0), '') +
+      tarjeta('Añadidas al carrito', fmtNum(t.carrito || 0), '') +
+      tarjeta('Búsquedas', fmtNum((t.busquedas || 0) + (t.sinResultado || 0)), '') +
+      tarjeta('Sin resultado', fmtNum(t.sinResultado || 0), 'camisetas que no tienes');
+    document.getElementById('trVistas').innerHTML = listaTracker(d.vistas, 'Nadie ha abierto camisetas en este periodo.');
+    document.getElementById('trCarrito').innerHTML = listaTracker(d.carrito, 'Nadie ha añadido camisetas al carrito en este periodo.');
+    document.getElementById('trBusquedas').innerHTML = listaTracker(d.busquedas, 'Sin búsquedas en este periodo.');
+    document.getElementById('trSinResultado').innerHTML = listaTracker(d.sinResultado, 'Todas las búsquedas han encontrado camisetas. 👌');
+  } catch (e) {
+    document.getElementById('tarjetasTracker').innerHTML = `<p style="color:#f87171;">No se pudo cargar: ${esc(e.message)}</p>`;
   }
 }
 

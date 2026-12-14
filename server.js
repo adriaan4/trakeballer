@@ -2839,6 +2839,161 @@ app.get('/sitemap.xml', (req, res) => {
 });
 
 // Panel de administración (todo en uno): /admin
+// ---------------- Conversor de monedas (solo informativo: se cobra siempre en euros) ----------------
+// País -> moneda. Los que no salen aquí (y la zona euro) ven solo euros.
+const MONEDA_PAIS = {
+  US: 'USD', PR: 'USD', EC: 'USD', SV: 'USD', PA: 'USD', GB: 'GBP', CH: 'CHF', LI: 'CHF',
+  MX: 'MXN', AR: 'ARS', CO: 'COP', CL: 'CLP', PE: 'PEN', UY: 'UYU', PY: 'PYG', BO: 'BOB',
+  VE: 'USD', DO: 'DOP', GT: 'GTQ', HN: 'HNL', NI: 'NIO', CR: 'CRC', CU: 'USD', BR: 'BRL',
+  CA: 'CAD', AU: 'AUD', NZ: 'NZD', JP: 'JPY', CN: 'CNY', KR: 'KRW', IN: 'INR',
+  MA: 'MAD', DZ: 'DZD', TN: 'TND', EG: 'EGP', NG: 'NGN', ZA: 'ZAR', SN: 'XOF', CI: 'XOF', ML: 'XOF', CM: 'XAF',
+  SE: 'SEK', NO: 'NOK', DK: 'DKK', IS: 'ISK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', RO: 'RON', BG: 'BGN',
+  RS: 'RSD', BA: 'BAM', MK: 'MKD', AL: 'ALL', UA: 'UAH', MD: 'MDL', GE: 'GEL', AM: 'AMD', TR: 'TRY',
+  RU: 'RUB', AE: 'AED', SA: 'SAR', QA: 'QAR', KW: 'KWD', IL: 'ILS', PH: 'PHP', ID: 'IDR', TH: 'THB',
+  MY: 'MYR', SG: 'SGD', HK: 'HKD'
+};
+// Por si no se puede consultar el cambio del día (aprox. diciembre 2026)
+const TASAS_RESERVA = {
+  EUR: 1, USD: 1.08, GBP: 0.85, CHF: 0.94, MXN: 21, ARS: 1250, COP: 4500, CLP: 1020, PEN: 4.05, UYU: 45,
+  PYG: 8400, BOB: 7.45, DOP: 66, GTQ: 8.3, HNL: 27, NIO: 39.6, CRC: 550, BRL: 6.1, CAD: 1.5, AUD: 1.65,
+  NZD: 1.82, JPY: 165, CNY: 7.8, KRW: 1500, INR: 92, MAD: 10.8, DZD: 145, TND: 3.35, EGP: 53, NGN: 1700,
+  ZAR: 19.5, XOF: 655.96, XAF: 655.96, SEK: 11.4, NOK: 11.8, DKK: 7.46, ISK: 150, PLN: 4.3, CZK: 25,
+  HUF: 400, RON: 4.97, BGN: 1.96, RSD: 117, BAM: 1.96, MKD: 61.5, ALL: 100, UAH: 45, MDL: 19.5, GEL: 3,
+  AMD: 420, TRY: 38, RUB: 100, AED: 3.97, SAR: 4.05, QAR: 3.93, KWD: 0.33, ILS: 4, PHP: 62, IDR: 17500,
+  THB: 37, MYR: 4.8, SGD: 1.45, HKD: 8.4
+};
+let TASAS_CACHE = { tasas: TASAS_RESERVA, fecha: null, fuente: 'reserva', hasta: 0 };
+
+async function tasasDelDia() {
+  if (Date.now() < TASAS_CACHE.hasta) return TASAS_CACHE;
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 5000);
+    const r = await fetch('https://open.er-api.com/v6/latest/EUR', { signal: ctrl.signal });
+    clearTimeout(t);
+    const datos = await r.json();
+    if (!r.ok || datos.result !== 'success' || !datos.rates) throw new Error('respuesta no válida');
+    const tasas = { EUR: 1 };
+    Object.keys(TASAS_RESERVA).forEach(m => {
+      const v = Number(datos.rates[m]);
+      tasas[m] = v > 0 ? v : TASAS_RESERVA[m];
+    });
+    TASAS_CACHE = { tasas, fecha: datos.time_last_update_utc || new Date().toUTCString(), fuente: 'open.er-api.com', hasta: Date.now() + 12 * 60 * 60 * 1000 };
+  } catch (error) {
+    console.error('[moneda] No se pudo actualizar el cambio, uso el de reserva:', error.message);
+    TASAS_CACHE = { ...TASAS_CACHE, hasta: Date.now() + 30 * 60 * 1000 }; // reintenta en 30 min
+  }
+  return TASAS_CACHE;
+}
+
+app.get('/api/moneda', async (req, res) => {
+  const pais = paisVisita({ get: n => req.get(n), body: { tz: req.query.tz, idioma: req.query.idioma } });
+  const { tasas, fecha, fuente } = await tasasDelDia();
+  res.set('Cache-Control', 'private, max-age=3600');
+  res.json({ ok: true, pais, moneda: MONEDA_PAIS[pais] || 'EUR', tasas, fecha, fuente });
+});
+
+// ---------------- Tracker: qué camisetas busca y mira la gente ----------------
+const TRACKER_FILE = path.join(DATA_DIR, 'tracker.json');
+const REDIS_TRACKER = 'trakeballer:tracker'; // hash: "AAAA-MM-DD|tipo|texto" -> veces
+const TIPOS_TRACKER = ['busqueda', 'sinresultado', 'vista', 'carrito'];
+let ultimaLimpiezaTracker = 0;
+
+function limpiarTextoTracker(texto) {
+  return String(texto || '')
+    .replace(/[|<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 70);
+}
+
+app.post('/api/track', async (req, res) => {
+  res.json({ ok: true }); // se responde ya: nunca debe frenar la web
+  try {
+    const ua = String(req.get('user-agent') || '');
+    if (!ua || ES_BOT.test(ua)) return;
+    if (superaLimite('track:' + req.ip, 300, 60 * 60 * 1000)) return;
+    const tipo = String((req.body && req.body.tipo) || '');
+    if (!TIPOS_TRACKER.includes(tipo)) return;
+    let texto = limpiarTextoTracker(req.body && req.body.texto);
+    if (tipo === 'busqueda' || tipo === 'sinresultado') texto = texto.toLowerCase();
+    if (texto.length < 2) return;
+    const campo = `${fechaEspana()}|${tipo}|${texto}`;
+    if (USA_REDIS) {
+      await redis(['HINCRBY', REDIS_TRACKER, campo, 1]);
+    } else {
+      const datos = leerJSONObjeto(TRACKER_FILE);
+      datos[campo] = (Number(datos[campo]) || 0) + 1;
+      fs.writeFileSync(TRACKER_FILE, JSON.stringify(datos));
+    }
+  } catch (error) {
+    console.error('[tracker] No se pudo guardar:', error.message);
+  }
+});
+
+async function leerTracker() {
+  if (!USA_REDIS) return leerJSONObjeto(TRACKER_FILE);
+  const plano = await redis(['HGETALL', REDIS_TRACKER]);
+  const datos = {};
+  if (Array.isArray(plano)) for (let i = 0; i < plano.length; i += 2) datos[plano[i]] = Number(plano[i + 1]) || 0;
+  else if (plano && typeof plano === 'object') Object.assign(datos, plano);
+  return datos;
+}
+
+// Borra lo de hace más de 90 días (una vez al día como mucho)
+async function limpiarTrackerViejo(datos) {
+  if (Date.now() - ultimaLimpiezaTracker < 24 * 60 * 60 * 1000) return;
+  ultimaLimpiezaTracker = Date.now();
+  const limite = fechaEspana(new Date(Date.now() - 90 * 24 * 60 * 60 * 1000));
+  const viejos = Object.keys(datos).filter(c => c.split('|')[0] < limite);
+  if (!viejos.length) return;
+  if (USA_REDIS) {
+    for (let i = 0; i < viejos.length; i += 200) await redis(['HDEL', REDIS_TRACKER, ...viejos.slice(i, i + 200)]);
+  } else {
+    viejos.forEach(c => delete datos[c]);
+    fs.writeFileSync(TRACKER_FILE, JSON.stringify(datos));
+  }
+}
+
+app.get('/api/admin/tracker', async (req, res) => {
+  if (!comprobarAdmin(req, res)) return;
+  try {
+    const datos = await leerTracker();
+    limpiarTrackerViejo(datos).catch(e => console.error('[tracker] limpieza:', e.message));
+    const dias = Math.min(90, Math.max(1, parseInt(req.query.dias, 10) || 7));
+    const ayer = req.query.dias === 'ayer';
+    const fechas = new Set();
+    if (ayer) fechas.add(fechaEspana(new Date(Date.now() - 24 * 60 * 60 * 1000)));
+    else for (let i = 0; i < dias; i++) fechas.add(fechaEspana(new Date(Date.now() - i * 24 * 60 * 60 * 1000)));
+
+    const listas = Object.fromEntries(TIPOS_TRACKER.map(t => [t, {}]));
+    const porDia = {};
+    Object.entries(datos).forEach(([campo, valor]) => {
+      const [fecha, tipo, ...resto] = campo.split('|');
+      if (!fechas.has(fecha) || !listas[tipo]) return;
+      const texto = resto.join('|');
+      const n = Number(valor) || 0;
+      listas[tipo][texto] = (listas[tipo][texto] || 0) + n;
+      porDia[fecha] = porDia[fecha] || { busqueda: 0, vista: 0, carrito: 0 };
+      if (tipo === 'busqueda' || tipo === 'vista' || tipo === 'carrito') porDia[fecha][tipo] += n;
+    });
+    const top = (obj, max = 30) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, max).map(([texto, veces]) => ({ texto, veces }));
+    const total = obj => Object.values(obj).reduce((s, n) => s + n, 0);
+    res.json({
+      ok: true,
+      busquedas: top(listas.busqueda),
+      sinResultado: top(listas.sinresultado, 20),
+      vistas: top(listas.vista),
+      carrito: top(listas.carrito),
+      totales: { busquedas: total(listas.busqueda), sinResultado: total(listas.sinresultado), vistas: total(listas.vista), carrito: total(listas.carrito) },
+      almacenamientoPersistente: USA_REDIS || ALMACENAMIENTO_PERSISTENTE
+    });
+  } catch (error) {
+    console.error('[tracker] Error leyendo:', error);
+    res.status(500).json({ ok: false, error: 'No se pudo leer el tracker.' });
+  }
+});
+
 app.get(['/admin', '/admin/'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'trake_admin.html'));
 });
